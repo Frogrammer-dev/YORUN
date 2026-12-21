@@ -29,7 +29,7 @@ export function refinePathPlacement(
     return e;
   };
   // Negative log of the unchanged, unrounded similarity expression. Lower is better.
-  const objective = (e: Evaluated, p: Placement) => e.meanDev / (.08 * p.scale) + Math.log1p(TUNING.searchZigzag*e.zigzagPerKm) - Math.log(.55 + .45 * e.featureCoverage) - e.spikes * Math.log(.9);
+  const objective = (e: Evaluated, p: Placement) => e.meanDev / (.08 * p.scale) + Math.log1p(TUNING.searchZigzag*e.zigzagPerKm) + TUNING.searchRipple*(e.ripple ?? 0) - Math.log(.55 + .45 * e.featureCoverage) - e.spikes * Math.log(.9);
   let bestP = { ...initial };
   let best = check(bestP);
   if (!best) return null;

@@ -64,7 +64,7 @@ function assessor(g: RoadGraph, o: QualityOptions) {
     let fingerprint=2166136261;
     for(const ch of JSON.stringify(candidate.latlngs))fingerprint=Math.imul(fingerprint ^ ch.charCodeAt(0),16777619);
     candidate.id += `-q${(fingerprint>>>0).toString(36)}`;
-    const quality = e.meanDev/(.08*c.placement.scale) + Math.log1p(TUNING.searchZigzag*e.zigzagPerKm) - Math.log(.55+.45*e.featureCoverage) - e.spikes*Math.log(.9)
+    const quality = e.meanDev/(.08*c.placement.scale) + Math.log1p(TUNING.searchZigzag*e.zigzagPerKm) + TUNING.searchRipple*(e.ripple ?? 0) - Math.log(.55+.45*e.featureCoverage) - e.spikes*Math.log(.9)
       + (o.prefs?.avoidMajor ? .15*candidate.roadInfo.major : 0)
       + (o.prefs?.preferLit && candidate.roadInfo.lit !== null ? .05*(1-candidate.roadInfo.lit) : 0)
       + (o.prefs?.preferCarFree ? .1*(1-candidate.roadInfo.carFree) : 0);

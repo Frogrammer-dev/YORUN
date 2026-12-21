@@ -46,7 +46,7 @@ export function LoginScreen({ next }: { next: string }) {
         <div className="auth-head">
           <BrandMark size={44} />
           <h1>{email ? "로그인했어요" : "요런 계정으로 계속하기"}</h1>
-          {!email && <p>작품을 어느 기기에서나 보고, 다른 러너와 대결할 수 있어요.</p>}
+          {!email && <p>작품을 어느 기기에서나 보고, 다른 러너와 기록을 나눌 수 있어요.</p>}
         </div>
 
         {failed && !email && <p className="auth-error" role="alert">로그인하지 못했어요. {FEATURES.emailAuth ? "메일 링크가 만료됐을 수 있어요. " : ""}다시 시도해 주세요.</p>}

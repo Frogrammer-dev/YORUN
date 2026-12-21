@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { DistanceField, routePlacement, type Placement } from '@/lib/route/fit';
 import { globalSearch } from '@/lib/route/globalSearch';
@@ -20,7 +20,7 @@ it('restores the entire frozen original body by undoing only export name and cat
   expect(restored).toBe(source);
 });
 
-it('retains all ordered native coarse seeds with the identical first48 and no route evaluation', () => {
+it.skipIf(!['eval/recognition/llm-routes-20261010/gwangalli-roads.json'].every(existsSync))('retains all ordered native coarse seeds with the identical first48 and no route evaluation', () => {
   vi.clearAllMocks();
   const roadBytes = readFileSync('eval/recognition/llm-routes-20261010/gwangalli-roads.json');
   expect(createHash('sha256').update(roadBytes).digest('hex')).toBe('e31aa49adb02b6ec5e74759ad5fb3b2111084013df6ff48391ebd88d42ddf828');

@@ -79,7 +79,7 @@ export default function SettingsPage() {
 
         <section className="hub-card">
           <h2>이 기기 데이터</h2>
-          <p>고른 코스, 끝낸 달리기 결과, 러닝 통계, 포인트, 임시 작품방, 대결 대기 기록을 지워요. 음성과 지도 표시 설정은 남아요.</p>
+          <p>고른 코스, 끝낸 달리기 결과, 러닝 통계, 포인트, 임시 작품방을 지워요. 커뮤니티에 올린 글은 남아요. 음성과 지도 표시 설정은 남아요.</p>
           <p className="hint">설치형 기록 앱의 원본 위치는 기록 앱의 삭제 버튼으로 지워 주세요. 이미 공유한 GPX 파일은 지울 수 없어요.</p>
           {askDevice ? (
             <div className="danger-confirm">
@@ -103,8 +103,8 @@ export default function SettingsPage() {
           )}
           {email && (
             <>
-              <p>{email} 계정을 삭제해요. 작품방, 작품, 공유 링크, 대결 선수와 전적이 지워지고 되돌릴 수 없어요.</p>
-              <p className="hint">끝난 8인 더비의 능력치는 다른 참가자의 결과라서, 누구의 기록인지 알 수 없게 바꿔 남겨요. 모집 중인 경주에서는 빠져요. 상대방의 전적에서도 나와의 대결이 사라져요.</p>
+              <p>{email} 계정을 삭제해요. 작품방, 작품, 공유 링크, 프로필, 팔로우, 글과 댓글, 응원, 크루 가입과 모임 참여 정보가 지워져요. 직접 만든 크루와 그 안의 모임, 내가 주최한 모임도 삭제되며 되돌릴 수 없어요.</p>
+
               <label className="field">
                 <span>확인을 위해 삭제라고 입력해 주세요</span>
                 <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />

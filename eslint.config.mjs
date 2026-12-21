@@ -7,6 +7,8 @@ export default defineConfig([
   ...nextTs,
   // Playwright 준비물의 use()는 React 훅이 아니다
   { files: ["e2e/**"], rules: { "react-hooks/rules-of-hooks": "off" } },
+  // Metro bundles these static asset imports using require().
+  { files: ["mobile-recorder/turnAudio.js"], rules: { "@typescript-eslint/no-require-imports": "off" } },
   globalIgnores([
     // eslint-config-next 기본 제외
     ".next/**",

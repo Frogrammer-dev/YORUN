@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { buildGraph, makeOrigin, unproject } from '@/lib/route/graph';
 import { exactRoadPortGraph } from '@/lib/route/exactRoadPortGraph';
 import { createOrderedClosureBound } from '@/lib/route/orderedClosureBound';
 
-it('keeps the ordered suffix bound below native length when native/projected distance is one half', () => {
+it.skipIf(!['eval/recognition/route-improvement/shape-guided-rollout-no-backtrack-20261014/gwangalli/protocol-before-run.json'].every(existsSync))('keeps the ordered suffix bound below native length when native/projected distance is one half', () => {
   const sourcePath = 'src/lib/route/shapeGuidedPortRolloutNoBacktrack.ts';
   const protocol = JSON.parse(readFileSync('eval/recognition/route-improvement/shape-guided-rollout-no-backtrack-20261014/gwangalli/protocol-before-run.json', 'utf8'));
   const originalSource = readFileSync(sourcePath);
