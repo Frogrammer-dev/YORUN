@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { corridorContinuationRepair } from '@/lib/route/corridorContinuationRepair';
 import { graphFromOverpass, type BBox } from '@/lib/route/osm';
@@ -6,7 +6,7 @@ import { project, hasEdge } from '@/lib/route/graph';
 import { SHAPE_BY_ID, type ShapeId } from '@/lib/route/shapes';
 import type { RouteCandidate } from '@/lib/route/fit';
 
-it('finds the same real transition across a rotated seam and reverse direction', () => {
+it.skipIf(!['eval/recognition/route-improvement/offline-cascade-20261013/results.json','eval/recognition/llm-routes-20261010/seomyeon-roads.json'].every(existsSync))('finds the same real transition across a rotated seam and reverse direction', () => {
   const rows = JSON.parse(readFileSync('eval/recognition/route-improvement/offline-cascade-20261013/results.json', 'utf8')) as {cases:Array<{caseId:string;bbox:BBox;candidate:RouteCandidate}>};
   const row=rows.cases.find(c=>c.caseId==='seomyeon-square')!;
   const g=graphFromOverpass(JSON.parse(readFileSync('eval/recognition/llm-routes-20261010/seomyeon-roads.json','utf8')),row.bbox,{detail:'simple',excludeSteps:true});
