@@ -38,11 +38,6 @@ export function HomeScreen() {
           <h2>이번 주 한 걸음씩</h2>
         </div>
         <WeekChart />
-        <Link href="/community" className="hub-row">
-          <span className="hub-row-icon"><Icon name="community" size={24} /></span>
-          <span className="hub-row-body"><strong>러닝 커뮤니티</strong><span>기록을 나누고 서로 응원해요</span></span>
-          <Icon name="chevronRight" size={20} />
-        </Link>
         <div className="hub-head">
           <h2>오늘의 코스</h2>
           <Link href="/room">작품방 보기</Link>
@@ -53,6 +48,11 @@ export function HomeScreen() {
             오늘의 드로잉 런 시작
           </Link>
         </section>
+        <Link href="/community" className="hub-row">
+          <span className="hub-row-icon"><Icon name="community" size={24} /></span>
+          <span className="hub-row-body"><strong>러닝 커뮤니티</strong><span>기록을 나누고 서로 응원해요</span></span>
+          <Icon name="chevronRight" size={20} />
+        </Link>
       </div>
     </main>
   );
