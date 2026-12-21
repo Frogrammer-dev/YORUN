@@ -959,6 +959,8 @@ a.hub-tile:active { transform: scale(.98); }
 .content-menu-card:focus-visible { outline: 3px solid var(--brand-text); outline-offset: 4px; }
 .content-menu-preview { position: relative; height: 240px; margin: 0 -24px 22px; background-repeat: no-repeat; }
 .content-menu-preview::after { content: ""; position: absolute; inset: 0; background: var(--content-shade); pointer-events: none; }
+.content-menu-preview.feed-preview { display: grid; place-items: center; color: var(--panel-accent); background: var(--panel); }
+.content-menu-preview.feed-preview::after { display: none; }
 .content-duel-preview { background-image: url("/images/contents/duel-screen.png"); background-size: cover; background-position: center 42%; background-color: var(--content-frame); }
 .content-stadium-preview { background-image: url("/images/contents/stadium.png"); background-size: 150% auto; background-position: 64% 58%; }
 .content-room-preview { background-image: url("/images/contents/room-canvas.png"); background-size: 190% auto; background-position: center 50%; }

@@ -1,8 +1,6 @@
 "use client";
 // 달리기 (/run): 선택한 그림 코스를 GPS로 안내하고 기록한다. 기록은 이 기기 안에만 남는다.
 
-import { checkpointBattleRun, beginBattleRun, finishBattleRun, discardBattleRun } from "@/lib/battle/battleDraft";
-import { relativeTrace } from "@/lib/battle/derbyTrace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -347,17 +345,6 @@ export function RunApp() {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [status]);
 
-  useEffect(() => {
-    if(status!=="running" || !route)return;
-    const checkpoint=()=>{
-      const record=recordRef.current;
-      if(record.startedAt!==null)void checkpointBattleRun(record.startedAt,()=>relativeTrace(record,{...route,ascentM:null})).catch(()=>{});
-    };
-    const timer=setInterval(checkpoint,15000);
-    document.addEventListener("visibilitychange",checkpoint);
-    return ()=>{clearInterval(timer);document.removeEventListener("visibilitychange",checkpoint);};
-  },[route,status]);
-
   async function start() {
     if (nativeBusy.current) return;
     const now = Date.now();
@@ -379,7 +366,6 @@ export function RunApp() {
       setRew(saved && saved.got.length === checkpoints.length ? saved : emptyRewards(checkpoints.length));
       resumeRewards.current = null;
     }
-    if (route?.latlngs.length && next.startedAt===now) beginBattleRun(now,relativeTrace(next,{...route,ascentM:null}));
     setRec(next);
     saveActiveRun({routeId: route?.id ?? null, record: next, rewards: rewardsRef.current, savedAt: now});
     setResumeOffer(null);
@@ -407,9 +393,6 @@ export function RunApp() {
     if (!await stopNative()) return;
     const r = pause(recordRef.current, Date.now());
     setRec(r);
-    if (route && route.latlngs.length && r.distanceMeters >= 1000) {
-      if (r.startedAt !== null) void finishBattleRun(r.startedAt,relativeTrace(r,{...route,ascentM:null})).catch(() => setMessage("러닝 기록은 저장됐지만 대결용 인증을 완료하지 못했어요."));
-    }
     const collected = collectedCount(rewardsRef.current);
     const { points, wallet } = awardRun(r.startedAt ?? Date.now(), collected, Date.now());
     setAward({ points, collected });
@@ -421,9 +404,8 @@ export function RunApp() {
     setStatus("finished");
   }
   function discard() {
-    // 결과를 버리면 통계와 대결 후보에서도 뺀다
+    // 결과를 버리면 통계에서도 뺀다
     if (recordRef.current.startedAt !== null) removeRunLog(recordRef.current.startedAt);
-    discardBattleRun(recordRef.current.startedAt);
     saveActiveRun(null);
     setRec(emptyRecord());
     setRew(emptyRewards(checkpoints.length));
@@ -883,6 +865,9 @@ export function RunApp() {
                   새로 달리기
                 </button>
               </div>
+              {record.startedAt !== null && record.distanceMeters > 0 && (
+                <Link className="btn btn-secondary wide" href={`/community?run=${record.startedAt}`}>커뮤니티에 기록 공유하기</Link>
+              )}
               <p className="done-note">작품은 실제로 달린 GPS 선 그대로 만들어요. 계획 코스로 빈 곳을 메우지 않아요.</p>
             </div>
             <div className="done-cta">

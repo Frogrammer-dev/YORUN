@@ -16,11 +16,11 @@ async function heartInRoom(page: Page) {
 }
 
 test.describe("앱 셸", () => {
-  test("@mobile 탭 3개: 표시, aria-current, 48px 이상, 탭으로 이동", async ({ page }) => {
-    for (const [path, label] of [["/", "메인"], ["/routes", "러닝"], ["/hub", "콘텐츠"]] as const) {
+  test("@mobile 탭 4개: 표시, aria-current, 48px 이상, 탭으로 이동", async ({ page }) => {
+    for (const [path, label] of [["/", "메인"], ["/routes", "러닝"], ["/community", "커뮤니티"], ["/hub", "콘텐츠"]] as const) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: "주요 메뉴" });
-      await expect(nav.getByRole("link")).toHaveCount(3);
+      await expect(nav.getByRole("link")).toHaveCount(4);
       await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
       await expect(nav.locator('[aria-current="page"]')).toHaveText(label);
       for (const link of await nav.getByRole("link").all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
@@ -30,21 +30,16 @@ test.describe("앱 셸", () => {
     await expect(page.getByRole("heading", { name: "콘텐츠 허브", level: 1 })).toBeVisible();
   });
 
-  test("@mobile 콘텐츠 탭: 세 입구, 대결 화면의 탭 유지, 지도 자료 출처", async ({ page }) => {
+  test("@mobile 콘텐츠 탭: 작품방과 커뮤니티 이동, 지도 자료 출처", async ({ page }) => {
     await page.goto("/hub");
     const nav = page.getByRole("navigation", { name: "주요 메뉴" });
-    for (const href of ["/room", "/duel", "/derby"]) await expect(page.locator(`.content-menu-card[href="${href}"]`)).toBeVisible();
+    for (const href of ["/room", "/community"]) await expect(page.locator(`.content-menu-card[href="${href}"]`)).toBeVisible();
     await expect(page.getByRole("link", { name: "© OpenStreetMap contributors" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
-    for (const [href, heading] of [["/duel", "1대1 플레이어 대결"], ["/derby", "8인 드로잉 더비"]]) {
-      await page.goto("/hub");
-      await page.locator(`.content-menu-card[href="${href}"]`).click();
-      await page.waitForURL("**" + href);
-      await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
-      await expect(nav.locator('[aria-current="page"]')).toHaveText("콘텐츠");
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-    }
-    await page.getByRole("link", { name: "콘텐츠로 돌아가기" }).click();
-    await page.waitForURL("**/hub");
+    await expect(page.locator('a[href="/duel"], a[href="/derby"]')).toHaveCount(0);
+    await page.locator('.content-menu-card[href="/community"]').click();
+    await page.waitForURL("**/community");
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("커뮤니티");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 
   test("@mobile 데이터와 계정: 확인 뒤 기기 데이터만 지우고, 달리는 중에는 막는다", async ({ page }) => {

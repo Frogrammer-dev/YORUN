@@ -38,6 +38,11 @@ export function HomeScreen() {
           <h2>이번 주 한 걸음씩</h2>
         </div>
         <WeekChart />
+        <Link href="/community" className="hub-row">
+          <span className="hub-row-icon"><Icon name="community" size={24} /></span>
+          <span className="hub-row-body"><strong>러닝 커뮤니티</strong><span>기록을 나누고 서로 응원해요</span></span>
+          <Icon name="chevronRight" size={20} />
+        </Link>
         <div className="hub-head">
           <h2>오늘의 코스</h2>
           <Link href="/room">작품방 보기</Link>
@@ -53,7 +58,7 @@ export function HomeScreen() {
   );
 }
 
-/** 콘텐츠 탭. 저장 기록으로 참가하는 더비를 연다. */
+
 export function HubScreen() {
   return (
     <main className="hub-page">
@@ -66,15 +71,10 @@ export function HubScreen() {
       <div className="hub-body">
         <PointsRow />
         <div className="content-menu">
-          <Link href="/duel" className="content-menu-card">
-            <div className="content-menu-preview content-duel-preview" aria-hidden="true" />
-            <h2>1대1 플레이어 대결</h2>
-            <p>상대 선수를 골라 매 턴 직접 겨뤄요.</p>
-          </Link>
-          <Link href="/derby" className="content-menu-card">
-            <div className="content-menu-preview content-stadium-preview" aria-hidden="true" />
-            <h2>8인 경주</h2>
-            <p>내 캐릭터로 여덟 명이 경주해요.</p>
+          <Link href="/community" className="content-menu-card">
+            <div className="content-menu-preview feed-preview" aria-hidden="true"><Icon name="community" size={82} /></div>
+            <h2>러닝 커뮤니티</h2>
+            <p>오늘의 러닝을 공유하고 다른 러너에게 응원을 보내요.</p>
           </Link>
           <Link href="/room" className="content-menu-card">
             <div className="content-menu-preview content-room-preview" aria-hidden="true" />

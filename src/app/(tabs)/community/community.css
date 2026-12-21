@@ -1,0 +1,76 @@
+.hub-page.community { max-width: 720px; }
+.community small { display: block; font-size: 13px; color: var(--text-2); }
+.feed-banner { background: var(--panel); color: var(--on-panel); display: flex; align-items: center; }
+.feed-banner { flex-wrap: wrap; gap: 16px; justify-content: space-between; padding: 24px 20px; border-radius: var(--r-lg); }
+.feed-banner h2 { margin: 0; font-size: 21px; }
+.feed-banner p { font-size: 14px; margin: 5px 0 0; color: var(--on-panel-2); }
+.feed-banner .btn { background: var(--panel-accent); color: var(--panel); }
+.feed-compose, .feed-post, .feed-thread { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+.community :is(input, select, textarea) { font: inherit; min-width: 0; width: 100%; padding: 12px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+.community select { margin-top: 8px; }
+.feed-numbers { display: grid; grid-template-columns: repeat(3,1fr); margin: 0; background: var(--surface-2); border-radius: 14px; text-align: center; padding: 16px 0; }
+.feed-numbers dt { color: var(--text-2); font-size: 12px; }
+.feed-numbers dd { margin: 3px 0 0; font: 700 clamp(18px,5.6vw,26px)/1.2 var(--font-num); }
+.feed-numbers div:first-child dd { color: var(--brand-text); }
+.feed-numbers small { display: inline; font: 500 12px var(--font-sans); }
+.feed-line { display: flex; gap: 10px; align-items: center; }
+.feed-line button:not(.btn), .feed-thread button:not(.btn) { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; background: transparent; color: var(--text-2); padding: 6px; border: 0; min-height: 40px; cursor: pointer; }
+.feed-line .feed-end { margin-left: auto; font-size: 13px; }
+.feed-filters { gap: 4px; }
+.feed-line button[aria-pressed=true] { background: var(--brand-soft); color: var(--brand-text); border-radius: 20px; padding-inline: 12px; }
+.feed-post button[aria-pressed=true] svg { fill: currentColor; }
+.feed-avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--brand-text); background: var(--brand-soft); }
+.feed-post > p, .feed-thread div { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.feed-thread { border-top: 1px solid var(--line); padding-top: 12px; font-size: 15px; }
+.feed-thread .btn { flex-shrink: 0; }
+.feed-empty { text-align: center; padding: 52px 18px; }
+.feed-empty svg { color: var(--brand-text); margin-bottom: 14px; }
+.community [role=alert] { color: var(--danger); }
+
+.social-tabs { display: grid; grid-template-columns: 1fr 1fr 1.15fr 1fr; border-bottom: 1px solid var(--line); }
+.social-tabs button, .social-link, .runner-row { border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 650; padding: 0; cursor: pointer; min-height: 42px; }
+.social-tabs button { border-bottom: 3px solid transparent; }
+.social-tabs button[aria-pressed=true] { color: var(--brand-text); border-color: currentColor; font-weight: 800; }
+.social-link { color: var(--brand-text); overflow-wrap: anywhere; }
+.social-link.destructive { color: var(--danger); }
+.social-row, .runner-row { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+.social-row > small, .social-row > button:last-child { flex-shrink: 0; }
+.social-tools select { max-width: 42%; margin: 0; font-size: 14px; }
+.social-tools button { padding-inline: 10px; border-radius: var(--r-pill); white-space: nowrap; }
+.social-tools button[aria-pressed=true], .social-badge { background: var(--brand-soft); color: var(--brand-text); }
+.social-badge { padding: 5px 10px; border-radius: var(--r-sm); font-size: 13px; font-weight: 700; }
+.social-notice { margin: 0; color: var(--brand-text); font-size: 14px; }
+.social-card { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); }
+.social-card h2 { font-size: 21px; margin-top: 4px; }
+.social-card .social-row:last-child { border-top: 1px solid var(--line); padding-top: 12px; }
+.social-card .social-row:last-child > :only-child { width: 100%; }
+.meet-info { display: grid; gap: 4px; line-height: 1.55; font-size: 15px; color: var(--text-2); }
+.meet-info strong { color: var(--brand-text); }
+.social-form { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
+.social-form label { display: grid; gap: 5px; min-width: 0; font-size: 14px; font-weight: 650; }
+.social-form :is(input,select,textarea) { margin: 0; font-size: 16px; font-weight: 450; }
+.social-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.runner-dialog { width: min(430px,calc(100% - 28px)); max-height: 85svh; padding: 20px; background: var(--surface); color: var(--text); border: none; border-radius: 22px; box-shadow: var(--sh-sheet); overflow-wrap: anywhere; }
+.runner-dialog::backdrop { background: rgb(4 17 33 / .55); }
+.runner-dialog h2 { font-size: 19px; margin: 0; }
+.runner-dialog > * + * { margin-top: 14px; }
+.runner-dialog > p { white-space: pre-wrap; }
+.runner-head { display: flex; align-items: center; gap: 14px; font-size: 20px; }
+.runner-head > span { display: grid; place-items: center; width: 54px; height: 54px; flex-shrink: 0; color: var(--panel-accent); background: var(--panel); border-radius: 50%; font-size: 22px; font-weight: 750; }
+.runner-row { width: 100%; text-align: left; border-bottom: 1px solid var(--line); }
+.runner-row span { white-space: nowrap; }
+.feed-post button.runner-name:not(.btn) { padding: 0; min-height: 26px; color: var(--text); font-size: 16px; font-weight: 750; text-align: left; overflow-wrap: anywhere; }
+.feed-post button.runner-name:hover { color: var(--brand-text); text-decoration: underline; }
+.feed-filters { flex-wrap: wrap; }
+.back-crews { justify-self: start; text-align: left; }
+@media (max-width: 420px) {
+  .feed-filters button:not(.btn) { font-size: 13px; padding-inline: 4px; }
+  .social-tabs button { font-size: 13px; }
+  .social-tools { gap: 4px; }
+  .social-tools button { padding-inline: 6px; }
+}
+@media (max-width: 860px) {
+  /* 입력에서 등록 버튼으로 초점이 옮겨갈 때 탭이 버튼을 가리지 않도록 한다. */
+  .tab-shell:has(.community form:focus-within) .tabbar { display: none; }
+  .community form button { scroll-margin-bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); }
+}

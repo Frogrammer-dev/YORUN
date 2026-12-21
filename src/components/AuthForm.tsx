@@ -173,7 +173,7 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
               <span>이름</span>
               <input name="guest-name" required autoFocus maxLength={GUEST_NAME_MAX * 2} value={guestName} onChange={(e) => { setGuestName(e.target.value); setError(null); }} autoComplete="off" aria-invalid={error ? true : undefined} aria-describedby={error ? "auth-error" : undefined} />
             </label>
-            <p className="hint">이름은 대결과 더비에서 다른 참가자에게 보여요. 별명을 써도 돼요. 이름과 기록은 6시간 뒤 자동으로 지워져요.</p>
+            <p className="hint">별명을 써도 돼요. 커뮤니티 별명은 내 프로필에서 바꿀 수 있어요. 이름과 기록은 6시간 뒤 자동으로 지워져요.</p>
             {error && <p id="auth-error" className="auth-error" role="alert">{error}</p>}
             <button type="submit" className="btn btn-primary wide" disabled={busy} aria-busy={busy}>
               {busy ? "처리하는 중" : "참여하기"}

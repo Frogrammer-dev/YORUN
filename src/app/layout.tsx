@@ -7,8 +7,8 @@ import "./globals.css";
 const numFont = Barlow_Condensed({ weight: ["600", "700"], subsets: ["latin"], variable: "--font-num-loaded", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "요런 — 달린 그림으로 꾸미는 나의 작품방",
-  description: "러닝 GPX 기록의 선을 내 작품으로 만들어 작품방에 전시하고 공유해요.",
+  title: "요런 — 그림 코스를 달리고 기록을 나누는 러닝 커뮤니티",
+  description: "그림 코스를 찾고, 달린 선을 작품으로 만들고, 러너들과 기록을 나눠요.",
   applicationName: "요런",
   appleWebApp: { capable: true, title: "요런", statusBarStyle: "default" },
   icons: {

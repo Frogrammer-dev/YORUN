@@ -233,7 +233,7 @@ test("@mobile 360px 코스 찾기·달리기 화면에 가로 스크롤 없음",
   }
 });
 
-test("체험 완주: 코스를 5초 안에 지나가고 콘텐츠로 이어지며 캐릭터가 된다", async ({ page }) => {
+test("체험 완주: 코스를 5초 안에 지나가고 실제 기록에 남지 않는다", async ({ page }) => {
   await openFinder(page);
   await searchCourses(page);
   await page.locator(".cand").first().click();
@@ -248,6 +248,5 @@ test("체험 완주: 코스를 5초 안에 지나가고 콘텐츠로 이어지�
   expect(runLog).toBeNull();
   await page.getByRole("link", { name: "콘텐츠 즐기기" }).click();
   await page.waitForURL("**/hub");
-  await page.goto("/derby");
-  await expect(page.locator(".derby-card").first()).toContainText("체험 완주 기록");
+  await expect(page.locator('.content-menu-card[href="/community"]')).toBeVisible();
 });

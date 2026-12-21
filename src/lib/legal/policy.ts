@@ -2,7 +2,7 @@
 // 지어내지 않는다. 모두 채운 뒤 법률 검토를 거쳐 배포한다.
 
 /** 내용이 바뀌면 올린다. 올리면 기존 사용자도 다시 동의한다. */
-export const POLICY_VERSION = "2026-11-05-draft";
+export const POLICY_VERSION = "2026-12-20-social-draft";
 
 export const OPERATOR = {
   /** 개인정보처리자: 상호 또는 운영자 이름 */
@@ -28,7 +28,7 @@ export const isPolicyDraft = () => Object.values(OPERATOR).some((value) => value
 
 /** 제15조 제2항의 고지 내용 (가입 화면과 처리방침이 같은 문구를 쓴다) */
 export const CONSENT_SUMMARY = {
-  purpose: "회원 확인, 작품방과 대결 기록 저장, 문의 대응",
+  purpose: "회원 확인, 작품방과 커뮤니티 활동 저장, 문의 대응",
   items: "이메일, 비밀번호(암호화해 보관), 또는 Google 계정의 이메일과 이름",
   retention: "회원 탈퇴 시까지. 탈퇴하면 바로 삭제해요",
   refusal: "동의하지 않을 수 있어요. 동의하지 않으면 계정을 만들 수 없지만, 로그인 없이 코스 찾기와 달리기, 임시 작품방은 쓸 수 있어요",

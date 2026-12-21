@@ -20,7 +20,7 @@ import { AREAS, DEFAULT_SETTINGS, MAX_SIDE, MIN_SIDE, RANGES, nearbyDataBox, typ
 import { FinderSettings } from "@/components/route/FinderSettings";
 import { CourseList } from "@/components/route/CourseList";
 import { CourseActions, SelectedCourse, type ElevationState } from "@/components/route/SelectedCourse";
-import { formatDuration, formatPace, makeTrialRecord, saveTrialRecord, type TrialRecord } from "@/lib/battle/trialRecords";
+import { formatDuration, formatPace, makeTrialRecord, type TrialRecord } from "@/lib/battle/trialRecords";
 import { savePlannedRoute } from "@/lib/run/storage";
 import { toGpx } from "@/lib/run/tracker";
 import { downloadBlob } from "@/lib/render/png";
@@ -589,7 +589,6 @@ export function RouteFinderApp() {
     trialStop.current?.();
     const finish = () => {
       const record = makeTrialRecord({ id: c.id, name: c.shapeName, latlngs: c.latlngs, meters: c.lengthMeters }, Math.random, Date.now());
-      saveTrialRecord(record);
       setTrial({ pct: 100, record });
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -771,7 +770,7 @@ export function RouteFinderApp() {
                 {trial.record ? (
                   <>
                     <h2>체험 완주!</h2>
-                    <p role="status">{trial.record.name} 기록이 대결과 경주 캐릭터로 저장됐어요. 실제 달리기 기록에는 넣지 않아요.</p>
+                    <p role="status">{trial.record.name} 코스를 미리 달려 봤어요. 실제 달리기 기록에는 넣지 않아요.</p>
                     <dl className="trial-facts">
                       <div><dt>거리</dt><dd>{(trial.record.meters / 1000).toFixed(2)}km</dd></div>
                       <div><dt>페이스</dt><dd>{formatPace(trial.record.paceSecPerKm)}</dd></div>

@@ -6,11 +6,15 @@ const heavyApiOrigin = process.env.HEAVY_API_ORIGIN || (process.env.VERCEL ? "ht
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ["@electric-sql/pglite"],
   async rewrites() {
-    if (!heavyApiOrigin) return [];
+    const retired = ["/api/duel/:path*", "/api/derby", "/api/battle-run", "/api/booth/race"]
+      .map(source => ({ source, destination: "/api/retired" }));
+    if (!heavyApiOrigin) return { beforeFiles: retired, afterFiles: [], fallback: [] };
     return {
       // beforeFiles: 이 저장소의 app/api 경로보다 먼저 확인되어야 Vercel 자체 함수 대신 Azure가 응답한다
       beforeFiles: [
+        ...retired,
         { source: "/api/overpass", destination: `${heavyApiOrigin}/api/overpass` },
         { source: "/api/recognition", destination: `${heavyApiOrigin}/api/recognition` },
       ],

@@ -2,6 +2,8 @@
 import type { SVGProps } from "react";
 
 const PATHS = {
+  community: <path d="M21 11a9 8 0 0 1-9 8 10 10 0 0 1-4-.8L3 20l1.5-4.6A8 8 0 0 1 3 11a9 8 0 0 1 18 0ZM8 10h8m-8 4h5" />,
+  cheer: <path d="M12 21 3.6 12.5C-1 6 7 0 12 6c5-6 13 0 8.4 6.5Z" />,
   home: (
     <>
       <path d="M4 11.5 12 4.5l8 7" />

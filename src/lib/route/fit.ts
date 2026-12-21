@@ -25,7 +25,27 @@ export const TUNING = {
   spikeCost: 0.03,
   /** 탐색 중 목적함수의 지그재그 계수 log(1+계수·급회전/km). 표시 유사도의 0.03과 같게 둔다 (실험 E4·H4b에서만 바꾼다) */
   searchZigzag: 0.03,
+  /** (실험 H4c) 탐색 목적함수의 잔물결 J 계수. 0이면 J를 계산하지 않는다 */
+  searchRipple: 0,
 };
+
+/** 잔물결 J: 실제 길이 / (외접 크기 4%로 단순화한 닫힌 길이) − 1 (E1과 같은 정의) */
+export function rippleOf(xy: readonly XY[]): number {
+  if (xy.length < 4) return 0;
+  const pts = Math.hypot(xy[0][0] - xy[xy.length - 1][0], xy[0][1] - xy[xy.length - 1][1]) < 1e-6 ? xy.slice(0, -1) : xy.slice();
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const tol = 0.04 * Math.max(maxX - minX, maxY - minY);
+  const far = (from: number) => { let bi = 0, bd = -1; pts.forEach(([x, y], i) => { const d = Math.hypot(x - pts[from][0], y - pts[from][1]); if (d > bd) [bi, bd] = [i, d]; }); return bi; };
+  const b0 = far(0), a = far(b0);
+  const order = [...pts.slice(a), ...pts.slice(0, a)];
+  const b = (b0 - a + pts.length) % pts.length;
+  const half = (seq: XY[]) => rdpIndices(seq, tol).map((i) => seq[i]);
+  const simple = [...half(order.slice(0, b + 1)).slice(0, -1), ...half([...order.slice(b), order[0]])];
+  const len = (q: readonly XY[]) => q.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - q[i][0], p[1] - q[i][1]), 0);
+  const closedLen = len([...pts, pts[0]]), simpleLen = len(simple);
+  return simpleLen > 0 ? closedLen / simpleLen - 1 : 0;
+}
 
 /** 급회전(45° 이상)·U턴(150° 이상) 수 (tol m 단순화 후) */
 export function turnStats(pts: XY[], tol = 10): { sharp: number; uturn: number } {
@@ -181,6 +201,8 @@ export interface Evaluated {
   spikes: number;
   featureCoverage: number;
   cost: number;
+  /** 잔물결 J (TUNING.searchRipple > 0일 때만 계산, 아니면 없음) */
+  ripple?: number;
   /** 코스에 다시 맞춘 모양 배치 (평가 기준) */
   fit?: Placement;
 }
@@ -471,7 +493,8 @@ export function evaluatePath(g: RoadGraph, shape: ShapeDef, p: Placement, path: 
     TUNING.featureCost * (1 - featureCoverage);
   if (length < minM) cost += 0.5 * (minM - length) / minM;
   if (length > maxM) cost += 0.5 * (length - maxM) / maxM;
-  return { path, lengthMeters: length, repeatRatio, meanDev, maxDev, similarity, zigzagPerKm, spikes, featureCoverage, cost };
+  const ripple = TUNING.searchRipple > 0 ? rippleOf(routeXY) : undefined;
+  return { path, lengthMeters: length, repeatRatio, meanDev, maxDev, similarity, zigzagPerKm, spikes, featureCoverage, cost, ripple };
 }
 
 /**
