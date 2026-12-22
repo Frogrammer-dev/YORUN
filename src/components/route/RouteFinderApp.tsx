@@ -776,7 +776,7 @@ export function RouteFinderApp() {
                       <div><dt>페이스</dt><dd>{formatPace(trial.record.paceSecPerKm)}</dd></div>
                       <div><dt>기록</dt><dd>{formatDuration((trial.record.meters / 1000) * trial.record.paceSecPerKm)}</dd></div>
                     </dl>
-                    <Link href="/hub" className="btn btn-primary btn-lg wide">콘텐츠 즐기기</Link>
+                    <Link href="/room" className="btn btn-primary btn-lg wide">작품방으로 가기</Link>
                     <button type="button" className="btn btn-secondary wide" onClick={() => setTrial(null)}>다른 코스 보기</button>
                   </>
                 ) : (

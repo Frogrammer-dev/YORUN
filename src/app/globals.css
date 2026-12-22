@@ -199,6 +199,7 @@ legend { font-weight: 700; font-size: var(--fs-callout); padding-right: var(--sp
 
 /* ───────── 작품방 ───────── */
 .room-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--sp-5); padding: var(--sp-5) var(--gutter); align-items: start; max-width: 1400px; margin: 0 auto; }
+.room-more { display: flex; flex-direction: column; gap: var(--sp-3); max-width: 1400px; margin: 0 auto; padding: var(--sp-2) var(--gutter) var(--sp-6); }
 .stage-canvas { width: 100%; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 0 var(--c-white-70) inset, 0 24px 48px -24px var(--c-rgb-10-20-40-35); background: var(--c-ddd); }
 .scene { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
 .stage-tools { margin-top: var(--sp-3); }
@@ -795,8 +796,6 @@ a.hub-tile:active { transform: scale(.98); }
 .auth-links:empty { display: none; }
 .auth-sent p { margin: 0 0 var(--sp-3); }
 .appbar .btn-sm { flex: none; min-height: 44px; }
-.hub-import-link { margin: 0; text-align: right; font-size: var(--fs-caption); }
-.hub-import-link a { display: inline-block; padding: var(--sp-3) 0; color: var(--text-2); }
 .hub-feature-card { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--sh-1); }
 .hub-feature-card h3 { margin: 0; font-size: var(--fs-title3); font-weight: 800; }
 .hub-feature-card p { margin: 0 0 var(--sp-2); font-size: var(--fs-caption); line-height: 1.45; color: var(--text-2); }
@@ -925,6 +924,7 @@ a.hub-tile:active { transform: scale(.98); }
   }
   .room-page.editing .side .tabs { display: none; }
   .room-page.editing .side .panel { padding: 0; box-shadow: none; background: transparent; }
+  .room-page.editing .room-more { display: none; }
   .room-page.editing .stage-canvas { margin: 0; }
   .hub-page { max-width: none; }
 }
@@ -945,25 +945,5 @@ a.hub-tile:active { transform: scale(.98); }
 /* 좁은 종료 칸: "한 번 더"가 칸 안에 들어가게 */
 .run-btns .btn-run.end { font-size: 18px; gap: 4px; }
 
-/* Codex 대결 경기장과 콘텐츠 메뉴 */
-:root {
-  --content-ink: #172e3c;
-  --content-paper: #edf0ec;
-  --content-frame: #f9f8f3;
-  --content-shade: rgb(0 0 0 / 35%);
-}
-.content-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
-.content-menu-card { display: flex; flex-direction: column; justify-content: flex-start; overflow: clip; padding: 0 24px 24px; border-radius: var(--r-card); background: var(--content-paper); color: var(--content-ink); text-decoration: none; }
-.content-menu-card h2 { margin: 0 0 8px; color: var(--content-ink); }
-.content-menu-card p { margin: 0; max-width: 34ch; color: var(--content-ink); }
-.content-menu-card:focus-visible { outline: 3px solid var(--brand-text); outline-offset: 4px; }
-.content-menu-preview { position: relative; height: 240px; margin: 0 -24px 22px; background-repeat: no-repeat; }
-.content-menu-preview::after { content: ""; position: absolute; inset: 0; background: var(--content-shade); pointer-events: none; }
-.content-menu-preview.feed-preview { display: grid; place-items: center; color: var(--panel-accent); background: var(--panel); }
-.content-menu-preview.feed-preview::after { display: none; }
-.content-duel-preview { background-image: url("/images/contents/duel-screen.png"); background-size: cover; background-position: center 42%; background-color: var(--content-frame); }
-.content-stadium-preview { background-image: url("/images/contents/stadium.png"); background-size: 150% auto; background-position: 64% 58%; }
-.content-room-preview { background-image: url("/images/contents/room-canvas.png"); background-size: 190% auto; background-position: center 50%; }
-@media (max-width: 640px) { .content-menu-preview { height: 210px; } }
-@media (min-width: 720px) { .content-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Codex 대결 경기장 */
 .duel-choice:focus-visible { outline: 3px solid var(--brand-text); outline-offset: 2px; }

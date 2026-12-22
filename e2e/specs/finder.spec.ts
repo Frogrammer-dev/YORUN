@@ -242,11 +242,11 @@ test("체험 완주: 코스를 5초 안에 지나가고 실제 기록에 남지 
   await expect(page.getByRole("progressbar", { name: "체험 완주 진행률" })).toBeInViewport();
   await expect(page.getByRole("heading", { name: "체험 완주!" })).toBeInViewport({ timeout: 8000 });
   expect(Date.now() - started).toBeLessThan(6000);
-  await expect(page.getByRole("link", { name: "콘텐츠 즐기기" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "작품방으로 가기" })).toBeInViewport();
   await expect(page.locator(".trial-facts dd").nth(1)).toHaveText(/^(5:\d\d|6:[0-3]\d)\/km$/);
   const runLog = await page.evaluate(() => localStorage.getItem("runcanvas.runLog"));
   expect(runLog).toBeNull();
-  await page.getByRole("link", { name: "콘텐츠 즐기기" }).click();
-  await page.waitForURL("**/hub");
-  await expect(page.locator('.content-menu-card[href="/community"]')).toBeVisible();
+  await page.getByRole("link", { name: "작품방으로 가기" }).click();
+  await page.waitForURL("**/room");
+  await expect(page.getByRole("heading", { name: "코스로 작품 만들기" })).toBeVisible();
 });

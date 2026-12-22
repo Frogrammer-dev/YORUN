@@ -67,7 +67,7 @@ export default function SettingsPage() {
   return (
     <main className="hub-page">
       <header className="appbar">
-        <Link href="/hub" className="icon-btn appbar-back" aria-label="콘텐츠로 돌아가기">
+        <Link href="/room" className="icon-btn appbar-back" aria-label="작품방으로 돌아가기">
           <Icon name="back" size={24} />
         </Link>
         <span className="appbar-title">
