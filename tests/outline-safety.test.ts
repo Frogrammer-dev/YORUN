@@ -13,8 +13,6 @@ function request(prompt: string) {
 }
 const safety = (flagged: boolean) => Response.json({ results: [{ flagged }] });
 const reviewed = (subject: string, verdict = "allow") => Response.json({ status: "completed", output: [{ content: [{ type: "output_text", text: JSON.stringify({ verdict, subject }) }] }] });
-const generated = () => Response.json({ output: [{ content: [{ type: "output_text",
-  text: JSON.stringify({ points: [{ x: 10, y: 10 }, { x: 90, y: 10 }, { x: 50, y: 90 }] }) }] }] });
 const silhouettePng = async () => (await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="white"/><polygon points="128,20 236,236 20,236" fill="black"/></svg>')).png().toBuffer()).toString("base64");
 const imageFailed = () => Response.json({ error: { code: "server_error" } }, { status: 500 });
 beforeEach(() => { upstream.mockReset(); vi.stubGlobal("fetch", upstream); vi.stubEnv("OPENAI_API_KEY", "test"); });
@@ -55,11 +53,50 @@ it("blocks with the safety reason even when the review also fails", async () => 
   expect((await res.json()).code).toBe("unsafe_outline");
   expect(upstream).toHaveBeenCalledTimes(2);
 });
-it("falls back to model points when the image step fails", async () => {
-  upstream.mockResolvedValueOnce(safety(false)).mockResolvedValueOnce(reviewed("검토된 도형")).mockResolvedValueOnce(imageFailed()).mockResolvedValueOnce(generated()).mockResolvedValueOnce(safety(false));
+it("retries the image once and never substitutes a rough shape", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  upstream.mockResolvedValueOnce(safety(false)).mockResolvedValueOnce(reviewed("검토된 도형")).mockResolvedValueOnce(imageFailed()).mockResolvedValueOnce(imageFailed());
   const response = await request("도형");
-  expect(response.status).toBe(200);
-  expect(JSON.parse(JSON.parse(upstream.mock.calls[3][1].body).input)).toEqual({ subjectDescription: "검토된 도형" });
+  expect(response.status).toBe(503);
+  expect((await response.json()).code).toBe("image_upstream");
+  expect(upstream.mock.calls.map(([url]) => new URL(url).pathname)).toEqual(["/v1/moderations", "/v1/responses", "/v1/images/generations", "/v1/images/generations"]);
+  expect(log.mock.calls.flat().join(" ")).toContain("image upstream=500 code=server_error");
+  expect(log.mock.calls.flat().join(" ")).not.toContain("도형");
+  log.mockRestore();
+});
+it.each([
+  [429, { code: "insufficient_quota" }, "review_quota"], [429, { code: "rate_limit_exceeded" }, "review_rate"],
+  [401, { code: "invalid_api_key" }, "review_auth"], [404, { code: "model_not_found" }, "review_model"], [500, {}, "review_upstream"],
+])("reports a %s review failure as %s", async (status, error, code) => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  upstream.mockResolvedValueOnce(safety(false)).mockResolvedValueOnce(Response.json({ error }, { status }));
+  const body = await (await request("고양이")).json();
+  expect(body.code).toBe(code);
+  expect(body.message).toContain("이미지 생성에 실패했어요");
+  expect(body.requestId).toBeTruthy();
+  log.mockRestore();
+});
+it("does not repeat an image request that cannot succeed", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  upstream.mockResolvedValueOnce(safety(false)).mockResolvedValueOnce(reviewed("검토된 도형")).mockResolvedValueOnce(Response.json({ error: { code: "billing_hard_limit_reached" } }, { status: 400 }));
+  expect((await (await request("도형")).json()).code).toBe("image_quota");
+  expect(upstream).toHaveBeenCalledTimes(3);
+  log.mockRestore();
+});
+it("separates connection problems from malformed answers", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  upstream.mockResolvedValueOnce(safety(false)).mockRejectedValueOnce(new TypeError("fetch failed"));
+  expect((await (await request("도형")).json()).code).toBe("review_network");
+  upstream.mockResolvedValueOnce(Response.json({ results: [] })).mockResolvedValueOnce(reviewed("검토된 도형"));
+  expect((await (await request("도형")).json()).code).toBe("safety_invalid");
+  log.mockRestore();
+});
+it("uses the second image when the first attempt fails", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  upstream.mockResolvedValueOnce(safety(false)).mockResolvedValueOnce(reviewed("검토된 도형")).mockResolvedValueOnce(imageFailed())
+    .mockResolvedValueOnce(Response.json({ data: [{ b64_json: await silhouettePng() }] })).mockResolvedValueOnce(safety(false));
+  expect((await request("도형")).status).toBe(200);
+  log.mockRestore();
 });
 it("rejects when the image model blocks the subject", async () => {
   upstream.mockResolvedValueOnce(safety(false)).mockResolvedValueOnce(reviewed("검토된 도형")).mockResolvedValueOnce(Response.json({ error: { code: "moderation_blocked" } }, { status: 400 }));

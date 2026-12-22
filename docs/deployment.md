@@ -19,7 +19,7 @@ Vercel 프로젝트 설정의 Environment Variables에 넣습니다. `.env.local
 | `APP_ORIGIN` | 공유 링크 주소, 예: `https://배포주소` | 요청 주소를 사용 |
 | `KAKAO_REST_API_KEY` | 장소 검색 | 검색창에 미설정 안내 |
 | `OPENAI_API_KEY`, `ROAD_REFERENCE_MODEL`, `ROAD_REFERENCE_MAX_CALLS_PER_HOUR` | AI 선 그림 해석, 설명으로 윤곽 만들기 | 외부 호출 없음. 윤곽 만들기는 503 |
-| `OUTLINE_MODEL`, `OUTLINE_IMAGE_MODEL` | 윤곽 만들기의 좌표 모델과 실루엣 이미지 모델 지정 (선택) | 기본 모델 사용 |
+| `OUTLINE_MODEL`, `OUTLINE_IMAGE_MODEL` | 윤곽 만들기의 주제 검토 모델과 실루엣 이미지 모델 지정 (선택) | 기본 모델 사용 |
 
 `NEXT_PUBLIC_*` 값은 빌드에 포함되므로 바꾼 뒤 다시 배포해야 합니다.
 
@@ -48,3 +48,22 @@ Vercel 프로젝트 설정의 Environment Variables에 넣습니다. `.env.local
 - [ ] 공유 링크를 다른 기기에서 열기
 
 아이콘은 `public/icon.svg`를 바꾼 뒤 `node scripts/generate-pwa-icons.mjs`로 다시 만듭니다.
+
+## 이미지 생성 실패 오류 코드
+
+글자·설명으로 윤곽을 만들다 실패하면 화면에 `오류 코드`와 `요청 번호`가 나온다. 제보받은 요청 번호(앞 8자리)로 Vercel 로그의 `requestId`를 찾는다.
+
+코드는 `단계_원인`이다. 단계는 `safety`(안전 검사), `review`(입력 내용 검토), `image`(그림 생성)이다.
+
+| 원인 | 뜻 | 조치 |
+| --- | --- | --- |
+| `quota` | OpenAI 크레딧 소진 또는 사용 한도 도달 | 결제 페이지에서 충전하거나 한도 조정 |
+| `rate` | 짧은 시간에 요청이 몰림 | 잠시 뒤 재시도, 반복되면 OpenAI 등급 확인 |
+| `auth` | API 키가 잘못됐거나 권한이 없음 | `OPENAI_API_KEY`와 프로젝트 권한 확인 |
+| `model` | 모델 이름이 틀렸거나 쓸 수 없음 | `OUTLINE_MODEL`, `OUTLINE_IMAGE_MODEL` 확인 |
+| `timeout` | 제한 시간 45초를 넘김 | 재시도, 반복되면 OpenAI 상태 확인 |
+| `network` | 서버가 OpenAI에 연결하지 못함 | 재시도, 반복되면 OpenAI 상태 확인 |
+| `upstream` | OpenAI 내부 오류 등 그 밖의 거절 | 로그의 `upstream`, `code` 값 확인 |
+| `invalid` | 응답 형식이 예상과 다름 | 모델 설정과 API 변경 확인 |
+
+단계 없이 나오는 코드: `missing_key`는 `OPENAI_API_KEY`가 비어 있음, `network`는 사용자 기기가 요런 서버에 연결하지 못함, `internal`은 요런 서버 내부 오류, `http_숫자`는 서버가 오류 내용을 돌려주지 못함.
