@@ -17,7 +17,7 @@ async function heartInRoom(page: Page) {
 
 test.describe("앱 셸", () => {
   test("@mobile 탭 4개: 표시, aria-current, 48px 이상, 탭으로 이동", async ({ page }) => {
-    for (const [path, label] of [["/", "메인"], ["/routes", "러닝"], ["/community", "커뮤니티"], ["/hub", "콘텐츠"]] as const) {
+    for (const [path, label] of [["/", "메인"], ["/routes", "러닝"], ["/community", "커뮤니티"], ["/room", "작품방"]] as const) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: "주요 메뉴" });
       await expect(nav.getByRole("link")).toHaveCount(4);
@@ -25,25 +25,23 @@ test.describe("앱 셸", () => {
       await expect(nav.locator('[aria-current="page"]')).toHaveText(label);
       for (const link of await nav.getByRole("link").all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     }
-    await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name: "콘텐츠" }).click();
-    await page.waitForURL("**/hub");
-    await expect(page.getByRole("heading", { name: "콘텐츠 허브", level: 1 })).toBeVisible();
+    await page.getByRole("navigation", { name: "주요 메뉴" }).getByRole("link", { name: "작품방" }).click();
+    await page.waitForURL("**/room");
+    await expect(page.getByRole("heading", { name: "작품방", level: 1 })).toBeVisible();
   });
 
-  test("@mobile 콘텐츠 탭: 작품방과 커뮤니티 이동, 지도 자료 출처", async ({ page }) => {
+  test("@mobile 작품방 탭: 예전 콘텐츠 주소도 작품방으로, 지도 자료 출처", async ({ page }) => {
     await page.goto("/hub");
     const nav = page.getByRole("navigation", { name: "주요 메뉴" });
-    for (const href of ["/room", "/community"]) await expect(page.locator(`.content-menu-card[href="${href}"]`)).toBeVisible();
+    await expect(page).toHaveURL(/\/room$/);
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("작품방");
     await expect(page.getByRole("link", { name: "© OpenStreetMap contributors" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
     await expect(page.locator('a[href="/duel"], a[href="/derby"]')).toHaveCount(0);
-    await page.locator('.content-menu-card[href="/community"]').click();
-    await page.waitForURL("**/community");
-    await expect(nav.locator('[aria-current="page"]')).toHaveText("커뮤니티");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 
   test("@mobile 데이터와 계정: 확인 뒤 기기 데이터만 지우고, 달리는 중에는 막는다", async ({ page }) => {
-    await page.goto("/hub");
+    await page.goto("/room");
     await page.getByRole("link", { name: /데이터와 계정/ }).click();
     await page.waitForURL("**/settings");
     await page.evaluate(() => {
@@ -83,8 +81,8 @@ test.describe("앱 셸", () => {
 
   test("@mobile 개인정보 처리방침: 초안인 동안은 링크와 페이지를 숨긴다", async ({ page, allowedErrors }) => {
     allowedErrors.push(/404/);
-    await page.goto("/hub");
-    await expect(page.getByRole("heading", { name: "콘텐츠 허브", level: 1 })).toBeVisible();
+    await page.goto("/room");
+    await expect(page.getByRole("link", { name: /데이터와 계정/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "개인정보 처리방침" })).toHaveCount(0);
     const res = await page.goto("/privacy");
     expect(res?.status()).toBe(404);
@@ -92,7 +90,7 @@ test.describe("앱 셸", () => {
   });
 
   test("@mobile 빈 작품방: 체험 완주 코스와 기본 코스를 예시 작품으로 걸고, 다시 들어와도 남는다", async ({ page }) => {
-    await page.goto("/hub");
+    await page.goto("/");
     await page.evaluate(() => localStorage.setItem("yorun.trial.records", JSON.stringify([{ id: "c1-1", name: "별", line: [[0, 0], [300, 0], [300, 300], [0, 300], [0, 0]], meters: 1200, paceSecPerKm: 330, style: "balance" }])));
     await page.goto("/room");
     await expect(page.getByRole("heading", { name: "코스로 작품 만들기" })).toBeVisible();
@@ -102,7 +100,7 @@ test.describe("앱 셸", () => {
     await expect(page.locator(".scene-item")).toHaveCount(2);
     await expect(page.locator('[aria-label="작품 보관 목록"] .tag', { hasText: "예시" })).toHaveCount(2);
     // 바로 떠났다 돌아와도 남고, 이미 건 코스는 다시 걸지 않게 표시한다
-    await page.goto("/hub");
+    await page.goto("/");
     await page.goto("/room");
     await expect(page.locator(".scene-item")).toHaveCount(2);
     await expect(page.getByText("걸었어요")).toHaveCount(2);
@@ -135,13 +133,13 @@ test.describe("앱 셸", () => {
   });
 
   test("@mobile 기록 가져오기: 예시 데모와 개인정보 안내가 남아 있고, 뒤로 버튼은 들어온 화면으로", async ({ page }) => {
-    await page.goto("/hub");
-    await page.getByRole("link", { name: "GPX 불러오기" }).click();
+    await page.goto("/room");
+    await page.getByRole("link", { name: /GPX 불러오기/ }).click();
     await page.waitForURL("**/contents");
     await expect(page.getByRole("button", { name: /예시 기록으로 둘러보기/ })).toBeVisible();
     await expect(page.getByText("지원 파일과 개인정보 안내")).toBeVisible();
     await page.getByRole("button", { name: "뒤로가기" }).click();
-    await page.waitForURL("**/hub");
+    await page.waitForURL("**/room");
   });
 
   test("@mobile 탭이 CTA·마지막 행을 가리지 않는다", async ({ page }) => {

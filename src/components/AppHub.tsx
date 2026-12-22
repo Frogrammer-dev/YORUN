@@ -2,10 +2,9 @@ import Link from "next/link";
 import { AccountButton } from "./AccountButton";
 import { BackButton } from "./BackButton";
 import { BrandMark, Icon } from "./Icon";
-import { MonthPanel, PointsRow, WeekChart } from "./HomeStats";
+import { MonthPanel, WeekChart } from "./HomeStats";
 import { LandingStart } from "./LandingStart";
 import { ResumeBanner, RunEntry } from "./RunEntry";
-import { isPolicyDraft } from "@/lib/legal/policy";
 
 const CourseRow = () => (
   <Link href="/routes" className="hub-row">
@@ -58,59 +57,6 @@ export function HomeScreen() {
   );
 }
 
-
-export function HubScreen() {
-  return (
-    <main className="hub-page">
-      <header className="appbar">
-        <span className="appbar-title">
-          <h1>콘텐츠 허브</h1>
-        </span>
-        <AccountButton />
-      </header>
-      <div className="hub-body">
-        <PointsRow />
-        <div className="content-menu">
-          <Link href="/community" className="content-menu-card">
-            <div className="content-menu-preview feed-preview" aria-hidden="true"><Icon name="community" size={82} /></div>
-            <h2>러닝 커뮤니티</h2>
-            <p>오늘의 러닝을 공유하고 다른 러너에게 응원을 보내요.</p>
-          </Link>
-          <Link href="/room" className="content-menu-card">
-            <div className="content-menu-preview content-room-preview" aria-hidden="true" />
-            <h2>나의 작품방</h2>
-            <p>기록으로 만든 작품을 배치하고 나만의 공간을 꾸며보세요.</p>
-          </Link>
-        </div>
-        <p className="hub-import-link">
-          <Link href="/contents">GPX 불러오기</Link>
-        </p>
-        <Link href="/settings" className="hub-row">
-          <span className="hub-row-icon">
-            <Icon name="layers" size={24} />
-          </span>
-          <span className="hub-row-body">
-            <strong>데이터와 계정</strong>
-            <span>이 기기 데이터와 계정을 삭제해요</span>
-          </span>
-          <Icon name="chevronRight" size={20} />
-        </Link>
-        <p className="hub-credits">
-          지도와 앱 아이콘의 도로 자료{" "}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-            © OpenStreetMap contributors
-          </a>
-        </p>
-        {!isPolicyDraft() && (
-          <p className="hub-credits">
-            <Link href="/privacy">개인정보 처리방침</Link>
-          </p>
-        )}
-      </div>
-    </main>
-  );
-}
-
 export function RunningScreen() {
   return (
     <main className="hub-page">
@@ -136,7 +82,7 @@ export function ImportScreen() {
   return (
     <main className="hub-page">
       <header className="appbar">
-        <BackButton fallback="/hub" />
+        <BackButton fallback="/room" />
         <span className="appbar-title">
           <h1>기록 가져오기</h1>
         </span>

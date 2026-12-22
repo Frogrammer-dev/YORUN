@@ -1,5 +1,5 @@
 "use client";
-// 메인·콘텐츠 앱 바의 계정 입구. 저장 서비스가 없는 실행 환경에서는 숨긴다.
+// 앱 바의 계정 입구. 저장 서비스가 없는 실행 환경에서는 숨긴다.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";

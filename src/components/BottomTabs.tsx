@@ -9,7 +9,7 @@ const TABS: Array<{ href: string; label: string; icon: IconName; also: string[] 
   { href: "/", label: "메인", icon: "home", also: [] },
   { href: "/routes", label: "러닝", icon: "route", also: ["/running"] },
   { href: "/community", label: "커뮤니티", icon: "community", also: [] },
-  { href: "/hub", label: "콘텐츠", icon: "grid", also: ["/room", "/settings"] },
+  { href: "/room", label: "작품방", icon: "frame", also: ["/settings"] },
 ];
 
 export function BottomTabs() {

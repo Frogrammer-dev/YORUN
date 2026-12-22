@@ -1,5 +1,5 @@
 "use client";
-// 메인·콘텐츠 탭의 기록 요약. 이 기기에 저장된 값만 읽고, 없으면 지어내지 않고 비어 있다고 보여 준다.
+// 메인·작품방 탭의 기록 요약. 이 기기에 저장된 값만 읽고, 없으면 지어내지 않고 비어 있다고 보여 준다.
 
 import { useEffect, useState } from "react";
 import { formatPaceShort, summarizeMonth, summarizeWeek, type RunLogEntry } from "@/lib/run/history";

@@ -14,6 +14,7 @@ import { browserSupabase } from "@/lib/client/supabaseBrowser";
 import { SceneSvg } from "@/components/SceneSvg";
 import { ItemPanel } from "./ItemPanel";
 import { ArchivePanel, CoursesPanel, ExportPanel, LoginPanel, SharePanel } from "./Panels";
+import { RoomMore } from "./RoomMore";
 import { useRoom, type SaveStatus, type Session } from "./useRoom";
 import { Icon } from "@/components/Icon";
 
@@ -457,6 +458,7 @@ export function RoomApp() {
           )}
         </aside>
       </div>
+      <RoomMore />
     </main>
   );
 }
