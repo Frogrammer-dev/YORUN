@@ -1,3 +1,5 @@
+import type { FeedShape } from "@/lib/art/feedShape";
+
 export const regions = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"] as const;
 export type Runner = { runner: string; nickname: string; region: string };
 export type Profile = Runner & { bio: string; mine: boolean; followed: boolean; followers: number; following: number; posts: number; meters: number };
@@ -6,7 +8,7 @@ export type Crew = Group & { intro: string };
 export type Meet = Group & { starts: string; km: number; capacity: number; place: string; crew: number | null; club: string | null };
 export type Stats = { meters: number; seconds: number; drawing: boolean };
 export type Reply = { runner: string; id: number; nickname: string; mine: boolean; body: string };
-export type Post = Reply & Stats & { created: string; cheers: number; liked: boolean; comments: number };
+export type Post = Reply & Stats & { created: string; cheers: number; liked: boolean; comments: number; shape?: FeedShape | null };
 
 export async function request<T>(action: object) {
   const res = await fetch("/api/community", {

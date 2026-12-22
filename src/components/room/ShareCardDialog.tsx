@@ -1,6 +1,7 @@
 "use client";
 // 작품 한 점을 공유 카드로 만들어 휴대폰 공유 창으로 보내거나 이미지로 저장한다.
 
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { track } from "@/lib/client/analytics";
@@ -194,6 +195,7 @@ export function ShareCardDialog({ works, initialId, onClose }: { works: CardArtw
               ))}
             </div>
           </div>
+          {run && <Link className="card-feed" href={`/community?run=${run.id}`}>요런 커뮤니티에 올리기<Icon name="chevronRight" size={18} /></Link>}
           <p className="hint">지도와 위치는 넣지 않아요. 다만 독특한 경로 모양으로 장소를 짐작할 수 있어요.</p>
         </div>
       </div>

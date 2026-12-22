@@ -104,6 +104,10 @@ test("코스를 따라 달리고, 이탈 경고·이어 달리기·종료 후 �
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "네모 러닝" })).toBeVisible();
   await expect(page.getByText(/^2개 \(사이를 연결하지 않음\)/)).toBeVisible();
+  // 피드에 올릴 그림은 위치를 뺀 정수 좌표로 남고, 끊긴 두 구간을 잇지 않는다
+  const shape = await page.evaluate(() => JSON.parse(localStorage.getItem("runcanvas.runLog")!)[0].shape as number[][][]);
+  expect(shape).toHaveLength(2);
+  expect(shape.flat(2).every((n) => Number.isInteger(n) && n >= 0 && n <= 1000)).toBe(true);
   // 요런으로 달린 작품은 공유 카드에 시간과 페이스를 넣을 수 있다
   await page.getByRole("button", { name: "공유 카드 만들기" }).last().click();
   await expect(page.getByRole("dialog", { name: "공유 카드" }).getByRole("button", { name: "시간·페이스" })).toBeVisible();

@@ -1,3 +1,4 @@
+import { FEED_SHAPE } from "@/lib/art/feedShape";
 import { regions } from "@/lib/community";
 import { cookies } from "next/headers";
 import { createHash } from "node:crypto";
@@ -12,6 +13,9 @@ const offset = z.number().int().min(0).max(100000).optional();
 const browse = { region: area, joined: z.boolean(), offset };
 const runner = z.uuid();
 const on = z.boolean();
+const coord = z.number().int().min(0).max(FEED_SHAPE.max);
+const shape = z.array(z.array(z.tuple([coord, coord])).min(2)).min(1).max(FEED_SHAPE.lines)
+  .refine(lines => lines.reduce((n, l) => n + l.length, 0) <= FEED_SHAPE.points);
 const action = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("list"), filter: z.enum(["all", "mine", "drawing", "following"]), before: id.optional() }),
   z.strictObject({ kind: z.literal("profile"), runner: runner.optional() }),
@@ -28,7 +32,8 @@ const action = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("attend"), id, on }),
   z.strictObject({ kind: z.literal("cancelMeet"), id }),
   z.strictObject({ kind: z.literal("thread"), id, before: id.optional() }),
-  z.strictObject({ kind: z.literal("post"), meters: id.max(1000000), seconds: id.max(604800), drawing: z.boolean(), body: z.string().trim().max(300) }),
+  z.strictObject({ kind: z.literal("post"), meters: id.max(1000000), seconds: id.max(604800), drawing: z.boolean(), body: z.string().trim().max(300), shape: shape.optional() }),
+  z.strictObject({ kind: z.literal("hideShape"), id }),
   z.strictObject({ kind: z.literal("cheer"), id, on: z.boolean() }),
   z.strictObject({ kind: z.literal("comment"), id, body: z.string().trim().min(1).max(150) }),
   z.strictObject({ kind: z.literal("remove"), id }),
@@ -39,7 +44,7 @@ export async function POST(req: Request) {
   return handle("community", async () => {
     assertWriteRequest(req);
     limit("community:" + clientKey(req), 180);
-    const a = await readJson(req, action, 4096);
+    const a = await readJson(req, action, 8192);
     if (process.env.NODE_ENV === "development" && !supabasePublicEnv()) {
       const jar = await cookies();
       let token = jar.get("yorun-preview")?.value;

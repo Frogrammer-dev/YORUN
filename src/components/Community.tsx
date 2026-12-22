@@ -7,7 +7,7 @@ import { failure, request, type Crew, type Notice, type Post, type Stats } from 
 import { loadRunLog } from "@/lib/run/storage";
 import type { RunLogEntry } from "@/lib/run/history";
 import { InlineError, LoadError, LoginLink, Skeleton, Toast, restoreFocus, useGuest, useTask } from "./CommunityNotice";
-import { FeedPost, Numbers, km } from "./FeedPost";
+import { Drawing, FeedPost, Numbers, km } from "./FeedPost";
 import { Icon, type IconName } from "./Icon";
 import { RunnerDialog, type Panel } from "./RunnerDialog";
 import { RunningGroups, type Directory } from "./RunningGroups";
@@ -45,6 +45,8 @@ export function Community({ runId }: { runId?: number }) {
   const [runs, setRuns] = useState<RunLogEntry[]>([]);
   const [selected, setSelected] = useState(runId);
   const [body, setBody] = useState("");
+  // 그림 공개는 글마다 직접 고른다. 기본은 비공개이고, 다른 기록을 고르면 다시 비공개로 돌아간다.
+  const [showing, setShowing] = useState(false);
   const [composeError, setComposeError] = useState<Notice>();
   const [posts, setPosts] = useState<Post[]>([]);
   const [epoch, setEpoch] = useState(0);
@@ -56,6 +58,7 @@ export function Community({ runId }: { runId?: number }) {
   const guest = useGuest();
   const heading = useRef<HTMLHeadingElement>(null);
   const run = runs.find(r => r.id === selected);
+  const drawn = showing ? run?.shape : undefined;
 
   const tab = params.get("tab");
   const crewId = Number(params.get("crew"));
@@ -157,6 +160,7 @@ export function Community({ runId }: { runId?: number }) {
         <p>{runs.length ? "달린 거리와 페이스에 한마디를 더해요." : "요런으로 달리기를 마치면 여기서 기록을 공유할 수 있어요."}</p></div>
       {runs.length ? <button className="btn" aria-expanded={!!run} onClick={() => {
         setComposeError(undefined);
+        setShowing(false);
         setSelected(run ? undefined : runs[0].id);
       }}>{run ? "닫기" : "기록 공유"}</button>
         : <Link className="btn" href="/routes">코스 찾기</Link>}
@@ -165,8 +169,9 @@ export function Community({ runId }: { runId?: number }) {
     {run && <form className="hub-card feed-compose" aria-label="기록 공유" onSubmit={e => {
       e.preventDefault();
       void perform(async () => {
-        await request({ kind: "post", body, ...summary(run) });
+        await request({ kind: "post", body, ...summary(run), shape: drawn });
         setSelected(undefined);
+        setShowing(false);
         setBody("");
         setToast({ text: "피드에 기록을 올렸어요." });
         await reload("all");
@@ -174,18 +179,30 @@ export function Community({ runId }: { runId?: number }) {
       }, setComposeError);
     }}>
       <label>공유할 러닝 기록
-        <select value={selected} onChange={e => setSelected(Number(e.target.value))}>
+        <select value={selected} onChange={e => {
+          setSelected(Number(e.target.value));
+          setShowing(false);
+        }}>
           {runs.map(r => <option key={r.id} value={r.id}>{date(r.finishedAt)} · {km(r.meters)} km · {r.onCourse ? "그림 러닝" : "자유 러닝"}</option>)}
         </select>
       </label>
       <Numbers run={summary(run)} />
+      {run.shape ? <fieldset className="feed-choice">
+        <legend>달린 그림</legend>
+        <label><input type="radio" name="shape" checked={!showing} onChange={() => setShowing(false)} />공개 안 함</label>
+        <label><input type="radio" name="shape" checked={showing} onChange={() => setShowing(true)} />그림 공개</label>
+        {drawn && <>
+          <Drawing shape={drawn} label="공개할 그림 미리보기" />
+          <p>지도와 위치는 빼고 모양만 올려요. 그래도 모양으로 달린 곳을 짐작할 수 있으니, 집 근처를 달렸다면 한 번 더 확인해 주세요.</p>
+        </>}
+      </fieldset> : <p className="feed-quiet">이 기록에는 저장된 그림이 없어 숫자만 올려요. 앞으로 달리는 기록부터 그림 공개를 고를 수 있어요.</p>}
       <label>러닝 한마디 (선택)
         <textarea readOnly={busy} placeholder="오늘 달리면서 기억에 남은 순간은요?" maxLength={300} rows={3} value={body} onChange={e => setBody(e.target.value)} />
       </label>
       <small className="social-length" aria-hidden="true">{body.length}/300</small>
       <dl className="social-scope">
-        <div><dt>공개해요</dt><dd>프로필 별명, 러닝 종류, 위 통계, 한마디, 게시 시각을 로그인한 모든 러너(게스트 포함)가 볼 수 있어요.</dd></div>
-        <div><dt>공유하지 않아요</dt><dd>GPS 경로와 운동한 날짜·시각</dd></div>
+        <div><dt>공개해요</dt><dd>프로필 별명, 러닝 종류, 위 통계, {drawn && "달린 그림, "}한마디, 게시 시각을 로그인한 모든 러너(게스트 포함)가 볼 수 있어요.</dd></div>
+        <div><dt>공유하지 않아요</dt><dd>{drawn ? "지도 위 위치" : "GPS 경로와 그림"}, 운동한 날짜·시각</dd></div>
       </dl>
       <InlineError notice={composeError} />
       <button aria-disabled={busy} className="btn btn-primary">피드에 올리기</button>

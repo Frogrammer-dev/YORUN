@@ -305,3 +305,34 @@ it("댓글은 저장됐는데 대화를 다시 불러오지 못하면 저장 실
   expect(document.activeElement).toBe(input);
   expect(count("comment")).toBe(1);
 });
+
+it("그림은 직접 공개를 고른 글에만 보내고, 다른 기록을 고르면 다시 비공개가 된다", async () => {
+  const shape = [[[0, 0], [1000, 500]]];
+  const entry = { meters: 5000, activeMs: 1500000, onCourse: true };
+  localStorage.setItem("runcanvas.runLog", JSON.stringify([
+    { ...entry, id: 1, finishedAt: 1 }, { ...entry, id: 2, finishedAt: 2, shape }, { ...entry, id: 3, finishedAt: 3, shape },
+  ]));
+  answer = a => ok(a.kind === "list" ? [] : true);
+  render(<Community />);
+  const posted = () => sent.filter(a => a.kind === "post");
+  await userEvent.click(await screen.findByRole("button", { name: "기록 공유" }));
+  expect((screen.getByLabelText("공개 안 함") as HTMLInputElement).checked).toBe(true);
+  await userEvent.click(screen.getByLabelText("그림 공개"));
+  expect(screen.getByRole("img", { name: "공개할 그림 미리보기" })).toBeTruthy();
+  await userEvent.selectOptions(screen.getByLabelText("공유할 러닝 기록"), "2");
+  expect((screen.getByLabelText("공개 안 함") as HTMLInputElement).checked).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: "피드에 올리기" }));
+  await waitFor(() => expect(posted()).toHaveLength(1));
+  expect(posted()[0]).not.toHaveProperty("shape");
+
+  await userEvent.click(await screen.findByRole("button", { name: "기록 공유" }));
+  await userEvent.click(screen.getByLabelText("그림 공개"));
+  await userEvent.click(screen.getByRole("button", { name: "피드에 올리기" }));
+  await waitFor(() => expect(posted()).toHaveLength(2));
+  expect(posted()[1].shape).toEqual(shape);
+
+  await userEvent.click(await screen.findByRole("button", { name: "기록 공유" }));
+  await userEvent.selectOptions(screen.getByLabelText("공유할 러닝 기록"), "1");
+  expect(screen.queryByLabelText("그림 공개")).toBeNull();
+  expect(screen.getByText(/저장된 그림이 없어/)).toBeTruthy();
+});

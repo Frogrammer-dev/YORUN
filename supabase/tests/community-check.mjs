@@ -15,6 +15,7 @@ await db.exec(`
 await db.exec(await readFile(new URL("../migrations/0012_community.sql", import.meta.url), "utf8"));
 
 await db.exec(await readFile(new URL("../migrations/0013_running_social.sql", import.meta.url), "utf8"));
+await db.exec(await readFile(new URL("../migrations/0014_feed_shape.sql", import.meta.url), "utf8"));
 function call(user, action) {
   return db.transaction(async tx => {
     await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [user]);
@@ -30,6 +31,29 @@ assert.equal(post.mine, false);
 assert.equal(post.author, undefined);
 assert.deepEqual(await call(b, { ...list, filter: "mine" }), []);
 const id = post.id;
+assert.equal(post.shape, null);
+const run = { kind: "post", body: "", meters: 3000, seconds: 900, drawing: true };
+const heart = [[[0, 0], [1000, 500], [0, 999]], [[5, 5], [6, 6]]];
+await call(a, { ...run, shape: heart });
+const [drawn, older] = await call(b, list);
+assert.deepEqual(drawn.shape, heart);
+assert.equal(older.id, id);
+assert.deepEqual((await call(b, { ...list, before: drawn.id })).map(p => p.id), [id]);
+const many = Array.from({ length: 301 }, (_, i) => [i, i]);
+for (const shape of [[], {}, "x", 3, [[[0, 0]]], [[[0, 0], [1, 1001]]], [[[0, 0], [35.15, 129.11]]], [[[0, 0], [-1, 0]]], [[[0, 0], ["1", 2]]],
+  [[[0, 0], [1, null]]], [[[0, 0], [1, 2, 3]]], [many], [many.slice(0, 200), many.slice(0, 200)], Array.from({ length: 21 }, () => [[0, 0], [1, 1]])])
+  await assert.rejects(call(a, { ...run, shape }), { code: "RC400" }, JSON.stringify(shape).slice(0, 60));
+await assert.rejects(call(b, { kind: "hideShape", id: drawn.id }), { code: "RC404" });
+await call(a, { kind: "hideShape", id: drawn.id });
+assert.equal((await call(b, list))[0].shape, null);
+await call(a, { kind: "remove", id: drawn.id });
+await assert.rejects(call(null, { kind: "hideShape", id }), { code: "42501" });
+for (const f of ["running_feed_v2", "running_feed_v1"]) await assert.rejects(db.transaction(async tx => {
+  await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [a]);
+  await tx.exec("set local role authenticated");
+  await tx.query(`select public.${f}('{"kind":"list","filter":"all"}')`);
+}), { code: "42501" });
+console.log("PASS feed drawings: opt-in, validation, hiding and ownership");
 await assert.rejects(call(b, { kind: "remove", id }), { code: "RC404" });
 for (let i = 0; i < 2; i++) await call(b, { kind: "cheer", id, on: true });
 assert.equal((await call(a, list))[0].cheers, 1);
