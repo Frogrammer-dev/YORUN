@@ -10,6 +10,7 @@ import { DEMO_ROUTES } from "./demoRoutes";
 
 export type DemoShape = keyof typeof DEMO_ROUTES;
 import { countPoints, countRenderPoints, normalizeSegments, renderLines } from "./normalize";
+import { tr } from "@/lib/i18n/client";
 
 export function buildArtwork(
   track: GpxTrack,
@@ -65,11 +66,11 @@ export function demoTrack(shape: DemoShape = "dog"): GpxTrack {
     lat: lat0 + y / 111_320,
     lon: lon0 + x / (111_320 * Math.cos((lat0 * Math.PI) / 180)),
   }));
-  return { index: 0, name: "예시 기록", segments: [pts], pointCount: pts.length };
+  return { index: 0, name: tr("예시 기록"), segments: [pts], pointCount: pts.length };
 }
 
 export function buildDemoArtwork(shape: DemoShape = "dog") {
-  return buildArtwork(demoTrack(shape), { title: `예시 기록 · ${SHAPE_BY_ID[shape].name}`, sourceKind: "demo" });
+  return buildArtwork(demoTrack(shape), { title: tr("예시 기록 · {name}", { name: tr(SHAPE_BY_ID[shape].name) }), sourceKind: "demo" });
 }
 
 /** 예시 작품 아래에 흐리게 깔 실제 도로망 (buildDemoArtwork 선과 같은 u·v 좌표) */

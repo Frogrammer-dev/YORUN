@@ -6,6 +6,7 @@ import type { RouteCandidate } from "@/lib/route/fit";
 import { courseBadge, courseTitle } from "@/lib/route/present";
 import { PathThumb, latlngToXY } from "@/components/Icon";
 import type { ElevationState } from "@/components/route/SelectedCourse";
+import { useT } from "@/lib/i18n/I18n";
 
 export function CourseList({
   candidates,
@@ -22,6 +23,7 @@ export function CourseList({
   onChoose: (c: RouteCandidate) => void;
   onHover: (id: string | null) => void;
 }) {
+  const t = useT();
   // 이름이 같은 코스가 여럿이어도 구분되게 썸네일에 순서 번호를 붙인다.
   // 제목에 붙이지 않는 이유: 다른 코스의 이름이 나중에 바뀌어도 고른 코스의 제목이 흔들리지 않게.
   const listRef = useRef<HTMLUListElement>(null);
@@ -74,7 +76,7 @@ export function CourseList({
           <button type="button" className={`cand ${c.id === selected ? "cand-on" : ""}`} aria-pressed={c.id === selected} onClick={() => onChoose(c)} onMouseEnter={() => onHover(c.id)} onMouseLeave={() => onHover(null)}>
             <span className="cand-thumb">
               <PathThumb lines={[latlngToXY(c.latlngs)]} size={84} pad={6} width={3} stroke="#0EA5E9" />
-              <span className="cand-no" aria-label={`${i + 1}번 코스`}>{i + 1}</span>
+              <span className="cand-no" aria-label={t("{n}번 코스", { n: i + 1 })}>{i + 1}</span>
             </span>
             <span className="cand-body">
               <span className="cand-top">
@@ -84,10 +86,10 @@ export function CourseList({
               <span className="cand-meta">
                 <span className="num">{(c.lengthMeters / 1000).toFixed(2)}</span>
                 <span className="unit">km</span>
-                <span>· 약 {Math.round((c.lengthMeters / 1000) * 6.5)}분</span>
-                {c.repeatRatio > 0.02 ? <span>· 같은 길 반복 {Math.round(c.repeatRatio * 100)}%</span> : null}
-                {c.moves?.length ? <span>· 이동 {(c.moveMeters / 1000).toFixed(1)}km</span> : null}
-                {typeof elev[c.id] === "object" ? <span>· 오르막 {(elev[c.id] as { ascent: number }).ascent}m</span> : null}
+                <span>{t("· 약 {n}분", { n: Math.round((c.lengthMeters / 1000) * 6.5) })}</span>
+                {c.repeatRatio > 0.02 ? <span>{t("· 같은 길 반복 {n}%", { n: Math.round(c.repeatRatio * 100) })}</span> : null}
+                {c.moves?.length ? <span>{t("· 이동 {n}km", { n: (c.moveMeters / 1000).toFixed(1) })}</span> : null}
+                {typeof elev[c.id] === "object" ? <span>{t("· 오르막 {ascent}m", { ascent: (elev[c.id] as { ascent: number }).ascent })}</span> : null}
               </span>
             </span>
           </button>

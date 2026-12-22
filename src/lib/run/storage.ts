@@ -6,6 +6,7 @@ import { pause, type RunRecord } from "./tracker";
 import { cappedPoints, kstDay, type RewardState } from "./rewards";
 import { upsertRunLog, type RunLogEntry } from "./history";
 import type { ShapeKey } from "@/lib/route/shapes";
+import { tr } from "@/lib/i18n/client";
 
 export interface PlannedRoute {
   id: string;
@@ -26,9 +27,9 @@ export interface PlannedRoute {
 }
 
 export function plannedRouteBadge(route: PlannedRoute): string {
-  if (route.shapeId === "run") return `쾌적 ${route.similarity}`;
-  if (route.recognitionKind === "reference" || route.recognitionKind === "clip") return "AI 해석 · 실험";
-  return route.shapeId === "doodle" ? `인식 ${route.similarity}%` : `유사도 ${route.similarity}`;
+  if (route.shapeId === "run") return tr("쾌적 {similarity}", { similarity: route.similarity });
+  if (route.recognitionKind === "reference" || route.recognitionKind === "clip") return tr("AI 해석 · 실험");
+  return route.shapeId === "doodle" ? tr("인식 {similarity}%", { similarity: route.similarity }) : tr("유사도 {similarity}", { similarity: route.similarity });
 }
 
 const ROUTE_KEY = "runcanvas.route";

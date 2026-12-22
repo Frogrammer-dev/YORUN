@@ -5,6 +5,7 @@ import type { TrialRecord } from "@/lib/battle/trialRecords";
 import type { GpxTrack } from "@/lib/gpx/parser";
 import type { ArtworkView } from "@/lib/contracts/types";
 import { buildArtwork } from "./artwork";
+import { tr } from "@/lib/i18n/client";
 
 const M_PER_DEG = 111_320;
 
@@ -14,7 +15,8 @@ export function trialTrack(record: Pick<TrialRecord, "name" | "line">): GpxTrack
   return { index: 0, name: record.name, segments: [points], pointCount: points.length };
 }
 
-export const trialTitle = (record: Pick<TrialRecord, "name">, kind: "trial" | "guest") => `${record.name} ${kind === "trial" ? "체험 코스" : "기본 코스"}`;
+export const trialTitle = (record: Pick<TrialRecord, "name">, kind: "trial" | "guest") => 
+  kind === "trial" ? tr("{name} 체험 코스", { name: tr(record.name) }) : tr("{name} 기본 코스", { name: tr(record.name) });
 
 export function trialArtwork(record: TrialRecord, kind: "trial" | "guest"): ArtworkView {
   return buildArtwork(trialTrack(record), { title: trialTitle(record, kind), sourceKind: "demo" }).view;

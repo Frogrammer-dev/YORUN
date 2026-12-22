@@ -5,6 +5,7 @@ import type { RouteCandidate } from "./fit";
 import { doodleKo } from "@/lib/art/doodleNames";
 import type { Recognized } from "@/lib/art/recognize";
 import calibration from "@/lib/eval/calibration.json";
+import { tr } from "@/lib/i18n/client";
 
 /** 낙서 인식이 이 정도 이상 확신해야 '○○처럼 보이는 코스'로 보여 준다 (사람 판정으로 보정: src/lib/eval/calibration.json) */
 export const DOODLE_MIN = calibration.doodle.show / 100;
@@ -83,18 +84,18 @@ export function moveLines(c: { latlngs: [number, number][]; moves?: Array<[numbe
 
 /** 목록 제목: 낙서 인식 '○○처럼 보이는 코스', 동네 추천 '○○ 닮은 코스', 지정 그림은 이름 그대로 */
 export function courseTitle(c: RouteCandidate, discover: boolean): string {
-  if (c.shapeId === "run") return `러닝 코스 · 차 없는 길 ${Math.round(c.roadInfo.carFree * 100)}%`;
-  if (c.semanticExplanation?.decision === "interpretation") return `${c.semanticExplanation.label.ko}처럼 보이는 코스`;
-  if (c.doodle) return `${c.shapeName}처럼 보이는 코스`;
-  return discover ? `${c.shapeName} 닮은 코스` : c.shapeName;
+  if (c.shapeId === "run") return tr("러닝 코스 · 차 없는 길 {n}%", { n: Math.round(c.roadInfo.carFree * 100) });
+  if (c.semanticExplanation?.decision === "interpretation") return tr("{ko}처럼 보이는 코스", { ko: c.semanticExplanation.label.ko });
+  if (c.doodle) return tr("{shapeName}처럼 보이는 코스", { shapeName: tr(c.shapeName) });
+  return discover ? tr("{shapeName} 닮은 코스", { shapeName: tr(c.shapeName) }) : tr(c.shapeName);
 }
 
 /** 목록 배지: 낙서 인식은 등급 (모델 확신도 숫자는 사람이 알아보는 비율과 달라 그대로 보이지 않는다), 도형은 유사도 */
 export function courseBadge(c: RouteCandidate): string {
-  if (c.shapeId === "run") return `쾌적 ${c.similarity}`;
-  if (c.semanticExplanation?.decision === "interpretation") return "AI 해석 · 참고 그림";
-  if (c.doodle?.model === "clip") return "AI 해석 · 실험";
-  return c.doodle ? `인식 · ${courseGrade(c)}` : `유사도 ${c.similarity}`;
+  if (c.shapeId === "run") return tr("쾌적 {similarity}", { similarity: c.similarity });
+  if (c.semanticExplanation?.decision === "interpretation") return tr("AI 해석 · 참고 그림");
+  if (c.doodle?.model === "clip") return tr("AI 해석 · 실험");
+  return c.doodle ? tr("인식 · {courseGrade}", { courseGrade: tr(courseGrade(c)) }) : tr("유사도 {similarity}", { similarity: c.similarity });
 }
 
 /**

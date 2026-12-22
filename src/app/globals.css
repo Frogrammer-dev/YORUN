@@ -981,3 +981,14 @@ a.hub-tile:active { transform: scale(.98); }
 
 /* Codex 대결 경기장 */
 .duel-choice:focus-visible { outline: 3px solid var(--brand-text); outline-offset: 2px; }
+
+/* 언어 고르기 */
+.lang-select { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--text-2); }
+.lang-select select { min-height: 44px; max-width: 7.5em; border: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lang-select select option { background: var(--bg); color: var(--text); }
+.hub-row .lang-select > svg { display: none; }
+
+/* 한국어는 낱말 단위로 줄을 바꾸지만, 띄어쓰기가 없는 일본어는 글자 단위로 바꾼다 */
+html:lang(ja) { --font-sans: "Pretendard JP Variable", "Pretendard JP", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif; }
+html:lang(ja) body { word-break: normal; line-break: strict; letter-spacing: 0; }
+html:lang(en) body { word-break: normal; }

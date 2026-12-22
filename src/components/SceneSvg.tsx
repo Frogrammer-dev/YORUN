@@ -3,6 +3,7 @@ import { memo, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as Re
 import { ROOM } from "@/lib/contracts/limits";
 import { formatDistance } from "@/lib/gpx/metrics";
 import { backdropMarkup, frameMarkup, layoutScene, type LaidOutItem, type LaidOutLine, type Scene } from "@/lib/render/scene";
+import { tr } from "@/lib/i18n/client";
 
 interface Props {
   scene: Scene;
@@ -54,7 +55,7 @@ export function SceneSvg({
           dotRadius={it.dotRadius}
           lines={it.lines}
           label={showLabels ? labelOf(it) : ""}
-          ariaName={it.item.title ?? "작품"}
+          ariaName={it.item.title ?? tr("작품")}
           selected={it.key === selectedKey}
           onPointerDown={onItemPointerDown}
           onKeyDown={onItemKeyDown}
@@ -101,7 +102,7 @@ const ItemG = memo(function ItemG(p: ItemProps) {
       onFocus={p.onFocus ? () => p.onFocus!(p.itemKey) : undefined}
       tabIndex={interactive ? 0 : undefined}
       role={interactive ? "button" : undefined}
-      aria-label={interactive ? `${p.ariaName}${p.selected ? " (선택됨)" : ""}` : undefined}
+      aria-label={interactive ? `${p.ariaName}${p.selected ? " " + tr("(선택됨)") : ""}` : undefined}
       aria-pressed={interactive ? p.selected : undefined}
       className={interactive ? "scene-item" : undefined}
     >

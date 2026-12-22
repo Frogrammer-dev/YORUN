@@ -6,8 +6,10 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { MIN_PASSWORD_LENGTH, authErrorMessage } from "@/lib/client/authMessages";
 import { browserSupabase } from "@/lib/client/supabaseBrowser";
+import { useT } from "@/lib/i18n/I18n";
 
 export default function ResetPasswordPage() {
+  const t = useT();
   const supabase = browserSupabase();
   const [ready, setReady] = useState<boolean | undefined>(undefined);
   const [password, setPassword] = useState("");
@@ -28,7 +30,7 @@ export default function ResetPasswordPage() {
     event.preventDefault();
     if (busy || !supabase) return;
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`비밀번호는 ${MIN_PASSWORD_LENGTH}자 이상이어야 해요.`);
+      setError(t("비밀번호는 {MIN_PASSWORD_LENGTH}자 이상이어야 해요.", { MIN_PASSWORD_LENGTH }));
       return;
     }
     setBusy(true);
@@ -42,36 +44,36 @@ export default function ResetPasswordPage() {
   return (
     <main className="hub-page auth-page">
       <header className="appbar">
-        <Link href="/login" className="icon-btn appbar-back" aria-label="로그인으로 돌아가기">
+        <Link href="/login" className="icon-btn appbar-back" aria-label={t("로그인으로 돌아가기")}>
           <Icon name="back" size={24} />
         </Link>
         <span className="appbar-title">
-          <h1>새 비밀번호</h1>
+          <h1>{t("새 비밀번호")}</h1>
         </span>
       </header>
       <div className="hub-body">
         <section className="hub-card">
-          {ready === undefined && <p className="hint">링크를 확인하고 있어요.</p>}
+          {ready === undefined && <p className="hint">{t("링크를 확인하고 있어요.")}</p>}
           {ready === false && (
             <>
-              <p>재설정 링크가 만료됐거나 이미 사용됐어요. 재설정 메일을 다시 받아 주세요.</p>
-              <Link href="/login" className="btn btn-secondary wide">로그인 화면으로</Link>
+              <p>{t("재설정 링크가 만료됐거나 이미 사용됐어요. 재설정 메일을 다시 받아 주세요.")}</p>
+              <Link href="/login" className="btn btn-secondary wide">{t("로그인 화면으로")}</Link>
             </>
           )}
           {ready && done && (
             <div role="status">
-              <p>비밀번호를 바꿨어요.</p>
-              <Link href="/" className="btn btn-primary wide">메인으로</Link>
+              <p>{t("비밀번호를 바꿨어요.")}</p>
+              <Link href="/" className="btn btn-primary wide">{t("메인으로")}</Link>
             </div>
           )}
           {ready && !done && (
             <form onSubmit={(e) => void save(e)}>
               <label className="field">
-                <span>새 비밀번호 ({MIN_PASSWORD_LENGTH}자 이상)</span>
+                <span>{t("새 비밀번호 ({MIN_PASSWORD_LENGTH}자 이상)", { MIN_PASSWORD_LENGTH })}</span>
                 <input type="password" name="password" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? "reset-error" : undefined} />
               </label>
               {error && <p id="reset-error" className="auth-error" role="alert">{error}</p>}
-              <button type="submit" className="btn btn-primary wide" disabled={busy} aria-busy={busy}>{busy ? "저장하는 중" : "비밀번호 저장"}</button>
+              <button type="submit" className="btn btn-primary wide" disabled={busy} aria-busy={busy}>{busy ? t("저장하는 중") : t("비밀번호 저장")}</button>
             </form>
           )}
         </section>

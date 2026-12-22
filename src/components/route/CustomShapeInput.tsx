@@ -7,6 +7,8 @@ import { binarize, traceOutlines } from "@/lib/art/trace";
 import { MAX_DRAWN_LETTERS, parsePromptInput } from "@/lib/route/promptInput";
 import { groupFromLoops, groupLines, type ShapeGroup } from "@/lib/route/shapes";
 import { GROUP_BASE_PARTS, groupBudgetMs } from "@/lib/route/groupBudget";
+import { useT } from "@/lib/i18n/I18n";
+import { tr } from "@/lib/i18n/client";
 
 type Tab = "draw" | "prompt" | "image";
 type Pt = [number, number];
@@ -14,15 +16,16 @@ type Pt = [number, number];
 const SIZE = 240;
 
 export function CustomShapeInput({ value, onChange }: { value: ShapeGroup | null; onChange: (g: ShapeGroup | null) => void }) {
+  const t = useT();
   const [tab, setTab] = useState<Tab>("draw");
   return (
     <div className="draw-pad">
-      <div className="seg" role="tablist" aria-label="그림 만드는 방법">
+      <div className="seg" role="tablist" aria-label={t("그림 만드는 방법")}>
         {(
           [
-            ["draw", "그리기"],
-            ["prompt", "글자·설명"],
-            ["image", "이미지"],
+            ["draw", t("그리기")],
+            ["prompt", t("글자·설명")],
+            ["image", t("이미지")],
           ] as const
         ).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={`seg-btn ${tab === id ? "seg-on" : ""}`} onClick={() => { if (tab !== id) { setTab(id); onChange(null); } }}>
@@ -36,12 +39,13 @@ export function CustomShapeInput({ value, onChange }: { value: ShapeGroup | null
       {value && tab !== "draw" && <GroupPreview group={value} />}
       {value && (
         <p className="hint">
-          {value.parts.length > 1 ? `획 ${value.parts.length}개 — 획마다 고리 코스를 만들고, 획 사이는 이동 구간(점선)으로 이어요.` : "이 그림과 닮은 코스를 찾아요."}
+          {value.parts.length > 1 ? t("획 {count}개 — 획마다 고리 코스를 만들고, 획 사이는 이동 구간(점선)으로 이어요.", { count: value.parts.length }) : t("이 그림과 닮은 코스를 찾아요.")}
           {value.parts.length > 1 && (
             <>
-              {" "}획이 많을수록 코스를 찾는 데 오래 걸려요
-              {value.parts.length > GROUP_BASE_PARTS ? ` (이 그림은 최대 약 ${Math.round(groupBudgetMs(value.parts.length) / 1000)}초, 넓은 영역은 더 걸릴 수 있어요)` : ""}.
-              {" "}획마다 길이를 나눠 가지므로, 획이 많으면 코스 거리를 길게 고르면 그림이 덜 뭉개져요.
+              {value.parts.length > GROUP_BASE_PARTS
+                ? t("획이 많을수록 코스를 찾는 데 오래 걸려요 (이 그림은 최대 약 {seconds}초, 넓은 영역은 더 걸릴 수 있어요).", { seconds: Math.round(groupBudgetMs(value.parts.length) / 1000) })
+                : t("획이 많을수록 코스를 찾는 데 오래 걸려요.")}{" "}
+              {t("획마다 길이를 나눠 가지므로, 획이 많으면 코스 거리를 길게 고르면 그림이 덜 뭉개져요.")}
             </>
           )}
         </p>
@@ -54,14 +58,15 @@ class OutlineError extends Error {}
 
 /** 실패 문구. 서버 쪽 문제면 제보받았을 때 원인을 찾을 수 있게 오류 코드와 요청 번호를 붙인다 */
 function outlineFailure(status: number, body: { code?: string; message?: string; requestId?: string } | null): string {
-  if (status >= 400 && status < 500 && body?.message) return body.message;
+  if (status >= 400 && status < 500 && body?.message) return tr(body.message);
   const code = status === 0 ? "network" : body?.code ?? `http_${status}`;
-  const id = body?.requestId ? ` · 요청 번호: ${body.requestId.slice(0, 8)}` : "";
-  return `${body?.message ?? "이미지 생성에 실패했어요. 잠시 후 다시 시도해 주세요."} (오류 코드: ${code}${id})`;
+  const id = body?.requestId ? ` ${tr("· 요청 번호: {requestId}", { requestId: body.requestId.slice(0, 8) })}` : "";
+  return tr("{message} (오류 코드: {code}{id})", { message: tr(body?.message ?? "이미지 생성에 실패했어요. 잠시 후 다시 시도해 주세요."), code, id });
 }
 
 /** @로 시작하면 바로 글자를 그리고, 아니면 설명을 서버에 보내 윤곽을 받는다 */
 function PromptTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
+  const t = useT();
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -80,7 +85,7 @@ function PromptTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
   function cancel() {
     pending.current?.abort();
     setBusy(false);
-    setMessage("윤곽 만들기를 취소했어요.");
+    setMessage(t("윤곽 만들기를 취소했어요."));
   }
   const input = parsePromptInput(prompt);
 
@@ -95,7 +100,7 @@ function PromptTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
       return;
     }
     const group = groupFromText(next.text);
-    if (!group) setMessage("이 글자로는 달릴 수 있는 획을 만들지 못했어요.");
+    if (!group) setMessage(t("이 글자로는 달릴 수 있는 획을 만들지 못했어요."));
     onChange(group);
   }
 
@@ -122,26 +127,26 @@ function PromptTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
   const tooLong = input.kind === "text" && input.tooLong;
   return <>
     <label className="field">
-      <span>어떤 모습으로 달릴까요?</span>
-      <input value={prompt} maxLength={300} placeholder="예: 귀 접힌 토끼, 글자는 @LOVE" aria-invalid={tooLong || undefined}
+      <span>{t("어떤 모습으로 달릴까요?")}</span>
+      <input value={prompt} maxLength={300} placeholder={t("예: 귀 접힌 토끼, 글자는 @LOVE")} aria-invalid={tooLong || undefined}
         onChange={(e) => change(e.target.value)}
         onFocus={(e) => e.target.scrollIntoView({ block: "center", behavior: "smooth" })}
         onKeyDown={(e) => { if (e.key === "Enter" && input.kind === "description" && !busy) { e.preventDefault(); void generate(); } }} />
     </label>
     {input.kind === "text" ? (
-      <p className="hint">{tooLong ? `글자는 ${MAX_DRAWN_LETTERS}자까지 그릴 수 있어요.` : "굵은 글꼴의 바깥 윤곽을 따라 달려요. 글자 하나가 획 하나가 되고, 작은 점(예: i의 점)은 빠져요."}</p>
+      <p className="hint">{tooLong ? t("글자는 {MAX_DRAWN_LETTERS}자까지 그릴 수 있어요.", { MAX_DRAWN_LETTERS }) : t("굵은 글꼴의 바깥 윤곽을 따라 달려요. 글자 하나가 획 하나가 되고, 작은 점(예: i의 점)은 빠져요.")}</p>
     ) : (
       <>
         <button type="button" className="seg-btn" disabled={input.kind === "empty" || busy} onClick={() => void generate()}>
-          {busy ? `윤곽 만드는 중… ${elapsed}초` : "윤곽 만들기"}
+          {busy ? t("윤곽 만드는 중… {elapsed}초", { elapsed }) : t("윤곽 만들기")}
         </button>
         {busy && (
           <p className="hint" role="status">
-            안전 검사 → 실루엣 그리기 → 윤곽 정리 순서로 만들어요. 보통 10초 안팎 걸려요.{" "}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={cancel}>취소</button>
+            {t("안전 검사 → 실루엣 그리기 → 윤곽 정리 순서로 만들어요. 보통 10초 안팎 걸려요.")}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={cancel}>{t("취소")}</button>
           </p>
         )}
-        <p className="hint">앞에 @를 붙이면 그 글자를 그려요. 설명과 생성된 윤곽은 윤곽 생성과 안전 검사를 위해 OpenAI로 전송돼요. 이름이나 연락처 같은 개인정보는 빼 주세요.</p>
+        <p className="hint">{t("앞에 @를 붙이면 그 글자를 그려요. 설명과 생성된 윤곽은 윤곽 생성과 안전 검사를 위해 OpenAI로 전송돼요. 이름이나 연락처 같은 개인정보는 빼 주세요.")}</p>
       </>
     )}
     {message && <p role="alert">{message}</p>}
@@ -150,10 +155,11 @@ function PromptTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
 
 /** 그림 전체 미리보기 (정리된 획) */
 function GroupPreview({ group }: { group: ShapeGroup }) {
+  const t = useT();
   const lines = groupLines(group);
   const pad = 20, inner = SIZE - pad * 2;
   return (
-    <svg className="draw-canvas draw-preview" viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={`정리된 그림 미리보기, 획 ${group.parts.length}개`}>
+    <svg className="draw-canvas draw-preview" viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={t("정리된 그림 미리보기, 획 {count}개", { count: group.parts.length })}>
       {lines.map((l, i) => (
         <path key={i} d={l.map(([x, y], k) => `${k ? "L" : "M"}${(SIZE / 2 + x * inner).toFixed(1)} ${(SIZE / 2 - y * inner).toFixed(1)}`).join("") + "Z"} fill="none" className="draw-ink" />
       ))}
@@ -176,6 +182,7 @@ const closedGroup = (list: Stroke[]) => {
 };
 
 function DrawTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
+  const t = useT();
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [cur, setCur] = useState<Pt[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -205,7 +212,7 @@ function DrawTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
         className="draw-canvas"
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role="img"
-        aria-label="찾고 싶은 그림을 그리는 칸. 시작점 가까이에서 손을 떼면 이어진 획, 멀리서 떼면 이어지지 않은 선이 돼요. 여러 획을 그릴 수 있어요."
+        aria-label={t("찾고 싶은 그림을 그리는 칸. 시작점 가까이에서 손을 떼면 이어진 획, 멀리서 떼면 이어지지 않은 선이 돼요. 여러 획을 그릴 수 있어요.")}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drawing.current = true;
@@ -226,8 +233,8 @@ function DrawTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
           const open = isOpenStroke(s);
           const before = closedGroup(strokes)?.parts.length ?? 0;
           const g = update([...strokes, { pts: s, open }]);
-          if (open) setError(g ? "이어지지 않은 선은 그림에 점선으로 남아요. 코스 찾기에는 아직 닫힌 획만 쓰여요." : "이어지지 않은 선은 그림에 점선으로 남아요. 코스 찾기에는 닫힌 획이 하나 이상 필요해요.");
-          else if (!g || g.parts.length <= before) setError("방금 획은 너무 작거나 안쪽이 없어서 빠졌어요. 조금 더 크게, 닫힌 모양으로 그려 주세요.");
+          if (open) setError(g ? t("이어지지 않은 선은 그림에 점선으로 남아요. 코스 찾기에는 아직 닫힌 획만 쓰여요.") : t("이어지지 않은 선은 그림에 점선으로 남아요. 코스 찾기에는 닫힌 획이 하나 이상 필요해요."));
+          else if (!g || g.parts.length <= before) setError(t("방금 획은 너무 작거나 안쪽이 없어서 빠졌어요. 조금 더 크게, 닫힌 모양으로 그려 주세요."));
         }}
         onPointerCancel={() => {
           drawing.current = false;
@@ -240,21 +247,21 @@ function DrawTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
         {cur && <polyline points={cur.map((p) => p.join(",")).join(" ")} fill="none" className="draw-ink" />}
         {!strokes.length && !cur && (
           <text x={SIZE / 2} y={SIZE / 2} textAnchor="middle" dominantBaseline="middle" className="draw-placeholder">
-            여기에 그려 보세요
+            {t("여기에 그려 보세요")}
           </text>
         )}
       </svg>
       <div className="draw-foot" ref={footRef}>
         <p className="hint" role={error ? "alert" : undefined}>
-          {error ?? "시작점 가까이에서 손을 떼면 이어진 획이 되고, 멀리서 떼면 이어지지 않은 선(직선)으로 남아요. 떨어진 여러 획(예: 하트 두 개)도 그릴 수 있어요."}
+          {error ?? t("시작점 가까이에서 손을 떼면 이어진 획이 되고, 멀리서 떼면 이어지지 않은 선(직선)으로 남아요. 떨어진 여러 획(예: 하트 두 개)도 그릴 수 있어요.")}
         </p>
         {strokes.length > 0 && (
           <>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => update(strokes.slice(0, -1))}>
-              한 획 지우기
+              {t("한 획 지우기")}
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => update([])}>
-              모두 지우기
+              {t("모두 지우기")}
             </button>
           </>
         )}
@@ -303,6 +310,7 @@ function groupFromText(text: string): ShapeGroup | null {
 }
 
 function ImageTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
 
@@ -310,7 +318,7 @@ function ImageTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
     if (!file) return;
     setName(file.name);
     if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
-      setError("5MB 이하 PNG·JPG·WebP·GIF·SVG 이미지를 올려 주세요.");
+      setError(t("5MB 이하 PNG·JPG·WebP·GIF·SVG 이미지를 올려 주세요."));
       onChange(null);
       return;
     }
@@ -327,23 +335,23 @@ function ImageTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
       c.width = Math.max(8, Math.round((img.naturalWidth || 240) * k));
       c.height = Math.max(8, Math.round((img.naturalHeight || 240) * k));
       c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      const g = groupFromLoops(outlinesFromCanvas(c, "luma"), { order: "leftToRight", name: "내 그림", minPartRatio: 0.15, maxVertices: 28 });
-      setError(g ? null : "윤곽을 찾지 못했어요. 배경과 그림이 또렷하게 구분되는 단순한 그림을 써 주세요.");
+      const g = groupFromLoops(outlinesFromCanvas(c, "luma"), { order: "leftToRight", name: t("내 그림"), minPartRatio: 0.15, maxVertices: 28 });
+      setError(g ? null : t("윤곽을 찾지 못했어요. 배경과 그림이 또렷하게 구분되는 단순한 그림을 써 주세요."));
       // ponytail: 올릴 때마다 object URL 하나가 탭이 닫힐 때까지 남는다 (이미지 몇 장 수준이라 해제하지 않음)
       if (!g) URL.revokeObjectURL(url);
       onChange(g && { ...g, image: { url, width: c.width, height: c.height } });
     } catch {
-      setError("이미지를 열지 못했어요.");
+      setError(t("이미지를 열지 못했어요."));
       onChange(null);
     }
   }
 
   return (
     <div className="field" style={{ marginTop: 12 }}>
-      <label htmlFor="shape-image">이미지</label>
+      <label htmlFor="shape-image">{t("이미지")}</label>
       <input id="shape-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onChange={(e) => void load(e.target.files?.[0])} />
       <p className="hint" role={error ? "alert" : undefined}>
-        {error ?? (name ? `${name}의 윤곽을 따라요.` : "흰 배경에 검은 실루엣처럼 단순한 그림일수록 잘 돼요. 이미지는 기기 안에서만 처리하고 어디에도 보내지 않아요.")}
+        {error ?? (name ? t("{name}의 윤곽을 따라요.", { name }) : t("흰 배경에 검은 실루엣처럼 단순한 그림일수록 잘 돼요. 이미지는 기기 안에서만 처리하고 어디에도 보내지 않아요."))}
       </p>
     </div>
   );

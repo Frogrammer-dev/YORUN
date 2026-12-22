@@ -7,6 +7,7 @@ import { ConsentFields, UNDER14_NOTICE } from "./ConsentFields";
 import { MIN_PASSWORD_LENGTH, authErrorMessage } from "@/lib/client/authMessages";
 import { GUEST_NAME_MAX, cleanGuestName } from "@/lib/guestName";
 import { CONSENT_REQUIRED_MESSAGE, FEATURES, INITIAL_AGE, consentRecord, type AgeGroup } from "@/lib/legal/policy";
+import { useT } from "@/lib/i18n/I18n";
 
 type Mode = "signin" | "signup" | "reset" | "link";
 
@@ -40,6 +41,7 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
   /** 메일 전송 뒤 임시 작품을 보관하지 못했다는 안내 */
   draftLost?: boolean;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,7 +72,7 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
     const { error: failure } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: callback(await prepareNext()) } });
     // 성공하면 구글 화면으로 이동했다가 /auth/callback으로 돌아온다
     if (failure) {
-      setError("Google 로그인을 시작하지 못했어요. 이메일로 계속하거나 다시 시도해 주세요.");
+      setError(t("Google 로그인을 시작하지 못했어요. 이메일로 계속하거나 다시 시도해 주세요."));
       setBusy(false);
     }
   }
@@ -80,7 +82,7 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
     if (busy) return;
     const name = cleanGuestName(guestName);
     if (!name) {
-      setError(`다른 이름을 1~${GUEST_NAME_MAX}자로 입력해 주세요.`);
+      setError(t("다른 이름을 1~{GUEST_NAME_MAX}자로 입력해 주세요.", { GUEST_NAME_MAX }));
       return;
     }
     setBusy(true);
@@ -100,7 +102,7 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
     event.preventDefault();
     if (busy) return;
     if (mode === "signup" && age === "under14") {
-      setError(UNDER14_NOTICE);
+      setError(t(UNDER14_NOTICE));
       return;
     }
     if (mode === "signup" && (age !== "14+" || !agreed)) {
@@ -108,7 +110,7 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
       return;
     }
     if (mode === "signup" && password.length < MIN_PASSWORD_LENGTH) {
-      setError(`비밀번호는 ${MIN_PASSWORD_LENGTH}자 이상이어야 해요.`);
+      setError(t("비밀번호는 {MIN_PASSWORD_LENGTH}자 이상이어야 해요.", { MIN_PASSWORD_LENGTH }));
       return;
     }
     setBusy(true);
@@ -149,8 +151,8 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
     return (
       <div className="auth-sent" role="status">
         <p>{SENT[sent]}</p>
-        {draftLost && <p className="auth-error">이 기기에 임시 작품을 보관하지 못했어요. 로그인 후 파일을 다시 선택해야 할 수 있어요.</p>}
-        <button type="button" className="btn btn-secondary wide" onClick={() => choose("signin")}>로그인 화면으로</button>
+        {draftLost && <p className="auth-error">{t("이 기기에 임시 작품을 보관하지 못했어요. 로그인 후 파일을 다시 선택해야 할 수 있어요.")}</p>}
+        <button type="button" className="btn btn-secondary wide" onClick={() => choose("signin")}>{t("로그인 화면으로")}</button>
       </div>
     );
   }
@@ -158,7 +160,7 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
   const googleButton = (
     <button type="button" className="google-btn" onClick={() => void google()} disabled={busy}>
       <GoogleLogo />
-      <span>Google로 계속하기</span>
+      <span>{t("Google로 계속하기")}</span>
     </button>
   );
 
@@ -166,24 +168,24 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
     return (
       <div className="auth-form">
         {googleButton}
-        <p className="auth-divider"><span>또는</span></p>
+        <p className="auth-divider"><span>{t("또는")}</span></p>
         {guestOpen ? (
           <form onSubmit={(e) => void joinAsGuest(e)}>
             <label className="field">
-              <span>이름</span>
+              <span>{t("이름")}</span>
               <input name="guest-name" required autoFocus maxLength={GUEST_NAME_MAX * 2} value={guestName} onChange={(e) => { setGuestName(e.target.value); setError(null); }} autoComplete="off" aria-invalid={error ? true : undefined} aria-describedby={error ? "auth-error" : undefined} />
             </label>
-            <p className="hint">별명을 써도 돼요. 커뮤니티 별명은 내 프로필에서 바꿀 수 있어요. 이름과 기록은 6시간 뒤 자동으로 지워져요.</p>
+            <p className="hint">{t("별명을 써도 돼요. 커뮤니티 별명은 내 프로필에서 바꿀 수 있어요. 이름과 기록은 6시간 뒤 자동으로 지워져요.")}</p>
             {error && <p id="auth-error" className="auth-error" role="alert">{error}</p>}
             <button type="submit" className="btn btn-primary wide" disabled={busy} aria-busy={busy}>
-              {busy ? "처리하는 중" : "참여하기"}
+              {busy ? t("처리하는 중") : t("참여하기")}
             </button>
           </form>
         ) : (
           <>
             {keepNotice && <p className="hint">{keepNotice}</p>}
             {error && <p id="auth-error" className="auth-error" role="alert">{error}</p>}
-            <button type="button" className="btn btn-secondary wide" disabled={busy} onClick={() => { setGuestOpen(true); setError(null); }}>게스트로 참여하기</button>
+            <button type="button" className="btn btn-secondary wide" disabled={busy} onClick={() => { setGuestOpen(true); setError(null); }}>{t("게스트로 참여하기")}</button>
           </>
         )}
       </div>
@@ -193,28 +195,28 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
   return (
     <div className="auth-form">
       {googleButton}
-      <p className="auth-divider"><span>또는 이메일로</span></p>
+      <p className="auth-divider"><span>{t("또는 이메일로")}</span></p>
 
       {needsPassword ? (
-        <div className="seg" role="radiogroup" aria-label="이메일로 로그인 또는 회원가입">
+        <div className="seg" role="radiogroup" aria-label={t("이메일로 로그인 또는 회원가입")}>
           {(["signin", "signup"] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} className={`seg-btn ${mode === m ? "seg-on" : ""}`} onClick={() => choose(m)}>
-              {SUBMIT[m]}
+              {t(SUBMIT[m])}
             </button>
           ))}
         </div>
       ) : (
-        <h3 className="auth-mode-title">{mode === "reset" ? "비밀번호 재설정" : "메일 링크로 로그인"}</h3>
+        <h3 className="auth-mode-title">{mode === "reset" ? t("비밀번호 재설정") : t("메일 링크로 로그인")}</h3>
       )}
 
       <form onSubmit={(e) => void submit(e)} noValidate={false}>
         <label className="field">
-          <span>이메일</span>
+          <span>{t("이메일")}</span>
           <input type="email" name="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" aria-invalid={error ? true : undefined} aria-describedby={error ? "auth-error" : undefined} />
         </label>
         {needsPassword && (
           <div className="field">
-            <label htmlFor="auth-password">비밀번호{mode === "signup" ? ` (${MIN_PASSWORD_LENGTH}자 이상)` : ""}</label>
+            <label htmlFor="auth-password">{mode === "signup" ? t("비밀번호 ({MIN_PASSWORD_LENGTH}자 이상)", { MIN_PASSWORD_LENGTH }) : t("비밀번호")}</label>
             <div className="auth-password">
               <input
                 id="auth-password"
@@ -228,8 +230,8 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
                 aria-invalid={error || tooShort ? true : undefined}
                 aria-describedby={error ? "auth-error" : undefined}
               />
-              <button type="button" className="btn btn-ghost btn-sm" aria-pressed={showPassword} aria-label="입력한 글자 표시" onClick={() => setShowPassword((v) => !v)}>
-                {showPassword ? "숨기기" : "보기"}
+              <button type="button" className="btn btn-ghost btn-sm" aria-pressed={showPassword} aria-label={t("입력한 글자 표시")} onClick={() => setShowPassword((v) => !v)}>
+                {showPassword ? t("숨기기") : t("보기")}
               </button>
             </div>
           </div>
@@ -238,18 +240,18 @@ export function AuthForm({ supabase, prepareNext, onNavigate, keepNotice, draftL
         {keepNotice && <p className="hint">{keepNotice}</p>}
         {error && <p id="auth-error" className="auth-error" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary wide" disabled={busy} aria-busy={busy}>
-          {busy ? "처리하는 중" : SUBMIT[mode]}
+          {busy ? t("처리하는 중") : t(SUBMIT[mode])}
         </button>
       </form>
 
       <div className="auth-links">
         {mode === "signin" ? (
           <>
-            <button type="button" className="btn btn-link" onClick={() => choose("reset")}>비밀번호를 잊었어요</button>
-            <button type="button" className="btn btn-link" onClick={() => choose("link")}>메일 링크로 로그인</button>
+            <button type="button" className="btn btn-link" onClick={() => choose("reset")}>{t("비밀번호를 잊었어요")}</button>
+            <button type="button" className="btn btn-link" onClick={() => choose("link")}>{t("메일 링크로 로그인")}</button>
           </>
         ) : !needsPassword ? (
-          <button type="button" className="btn btn-link" onClick={() => choose("signin")}>비밀번호로 로그인</button>
+          <button type="button" className="btn btn-link" onClick={() => choose("signin")}>{t("비밀번호로 로그인")}</button>
         ) : null}
       </div>
     </div>

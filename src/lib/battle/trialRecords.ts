@@ -4,6 +4,7 @@
 import { makeOrigin, project } from "@/lib/route/graph";
 import type { BoothStyle } from "./boothRace";
 import presets from "./guestRecords.json";
+import { tr } from "@/lib/i18n/client";
 
 export interface TrialRecord {
   id: string;
@@ -32,7 +33,7 @@ export const formatPace = (pace: number) => `${Math.floor(pace / 60)}:${String(M
 /** 완주 시간을 "24분 10초"로 */
 export function formatDuration(seconds: number) {
   const total = Math.round(seconds), hours = Math.floor(total / 3600), minutes = Math.floor((total % 3600) / 60);
-  return `${hours ? `${hours}시간 ` : ""}${minutes}분 ${total % 60}초`;
+  return `${hours ? tr("{h}시간", { h: hours }) + " " : ""}${tr("{m}분", { m: minutes })} ${tr("{sec}초", { sec: total % 60 })}`;
 }
 
 /** 위경도를 첫 지점 기준 상대 좌표로 바꿔 위치를 지운다 */

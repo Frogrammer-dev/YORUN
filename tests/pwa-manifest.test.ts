@@ -1,14 +1,17 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import manifest from "@/app/manifest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 
 const publicFile = (src: string) => path.join("public", src);
 
 describe("PWA 시작 주소·색", () => {
-  it("앱 홈에서 시작하고 색이 앱 토큰과 같다", () => {
-    const m = manifest();
+  it("앱 홈에서 시작하고 색이 앱 토큰과 같다", async () => {
+    const m = await manifest();
     expect(m.start_url).toBe("/");
     expect(m.id).toBe("/");
     expect(m.theme_color).toBe("#F5F6F8");
@@ -16,8 +19,8 @@ describe("PWA 시작 주소·색", () => {
   });
 });
 
-describe("PWA 아이콘", () => {
-  const icons = manifest().icons ?? [];
+describe("PWA 아이콘", async () => {
+  const icons = (await manifest()).icons ?? [];
 
   it("설치에 필요한 192·512 PNG를 일반·마스커블 모두 갖춘다", () => {
     for (const purpose of ["any", "maskable"]) {

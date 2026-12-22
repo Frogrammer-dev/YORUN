@@ -1,5 +1,6 @@
 // 작품 한 점을 SNS에 올리기 좋은 비율의 카드로 그린다. 브라우저 안에서만 실행하고, 고른 사진도 서버로 보내지 않는다.
 import type { Pt } from "@/lib/contracts/types";
+import { tr } from "@/lib/i18n/client";
 
 export const CARD_SIZES = {
   story: { label: "스토리", ratio: "9:16", width: 1080, height: 1920 },
@@ -113,12 +114,12 @@ export function drawCard(canvas: HTMLCanvasElement, input: CardInput) {
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = text;
   ctx.font = `800 44px ${sans}`;
-  ctx.fillText("요런", M, top + 36);
+  ctx.fillText(tr("요런"), M, top + 36);
   if (input.demo) {
     ctx.font = `600 32px ${sans}`;
     ctx.fillStyle = sub;
     ctx.textAlign = "right";
-    ctx.fillText("예시 코스", W - M, top + 34);
+    ctx.fillText(tr("예시 코스"), W - M, top + 34);
     ctx.textAlign = "left";
   }
 

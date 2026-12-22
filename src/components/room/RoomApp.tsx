@@ -18,6 +18,8 @@ import { RoomMore } from "./RoomMore";
 import { ShareCardDialog } from "./ShareCardDialog";
 import { useRoom, type SaveStatus, type Session } from "./useRoom";
 import { Icon } from "@/components/Icon";
+import { useT } from "@/lib/i18n/I18n";
+import { tr } from "@/lib/i18n/client";
 
 const MAP_PREF = "yorun.roomRoadMap";
 
@@ -31,6 +33,7 @@ const STATUS_LABEL: Record<SaveStatus, string> = {
 };
 
 export function RoomApp() {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const [session, setSession] = useState<Session>({ kind: "loading" });
@@ -75,7 +78,7 @@ export function RoomApp() {
     if (pending) void room.addArtwork(pending);
 
     if (params.get("login") === "failed") {
-      room.setNotice({ tone: "error", text: "로그인하지 못했어요. 임시 작품은 이 기기에 그대로 있어요. 다시 시도하거나 계속 미리보기를 이용해 주세요." });
+      room.setNotice({ tone: "error", text: tr("로그인하지 못했어요. 임시 작품은 이 기기에 그대로 있어요. 다시 시도하거나 계속 미리보기를 이용해 주세요.") });
     }
     const draftParam = params.get("draft");
     if (session.kind === "account" && draftParam) {
@@ -237,7 +240,7 @@ export function RoomApp() {
   if (session.kind === "loading" || !room.ready) {
     return (
       <main className="room-page">
-        <p role="status">작품방을 여는 중…</p>
+        <p role="status">{t("작품방을 여는 중…")}</p>
       </main>
     );
   }
@@ -256,31 +259,31 @@ export function RoomApp() {
     <main className={`room-page ${selItem && activeTab === "edit" ? "editing" : ""}`}>
       <header className="appbar">
         <span className="appbar-title">
-          <h1>작품방</h1>
+          <h1>{t("작품방")}</h1>
         </span>
         <div className="actions">
           {!guest && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => void onSave()} disabled={room.status === "saving" || room.status === "saved"}>
-              저장
+              {t("저장")}
             </button>
           )}
           <button
             type="button"
             className="icon-btn icon-btn-label"
-            aria-label={room.model.theme === "light" ? "배경을 어둡게 바꾸기" : "배경을 밝게 바꾸기"}
-            title={room.model.theme === "light" ? "배경을 어둡게 바꾸기" : "배경을 밝게 바꾸기"}
+            aria-label={room.model.theme === "light" ? t("배경을 어둡게 바꾸기") : t("배경을 밝게 바꾸기")}
+            title={room.model.theme === "light" ? t("배경을 어둡게 바꾸기") : t("배경을 밝게 바꾸기")}
             onClick={() => room.setTheme(room.model.theme === "light" ? "dark" : "light")}
           >
             <Icon name={room.model.theme === "light" ? "sun" : "moon"} size={22} />
-            <span aria-hidden="true">배경</span>
+            <span aria-hidden="true">{t("배경")}</span>
           </button>
           {hasMaps && (
             <button
               type="button"
               className="icon-btn"
               aria-pressed={showMap}
-              aria-label={showMap ? "작품 뒤 도로망 끄기" : "작품 뒤 도로망 켜기"}
-              title={showMap ? "작품 뒤 도로망 끄기" : "작품 뒤 도로망 켜기"}
+              aria-label={showMap ? t("작품 뒤 도로망 끄기") : t("작품 뒤 도로망 켜기")}
+              title={showMap ? t("작품 뒤 도로망 끄기") : t("작품 뒤 도로망 켜기")}
               onClick={toggleMap}
               style={{ opacity: showMap ? 1 : 0.45 }}
             >
@@ -289,7 +292,7 @@ export function RoomApp() {
           )}
           {!guest && (
             <button type="button" className="btn btn-link btn-sm" onClick={() => void logout()}>
-              로그아웃
+              {t("로그아웃")}
             </button>
           )}
         </div>
@@ -303,22 +306,22 @@ export function RoomApp() {
       {room.notice && (
         <p className={`banner banner-${room.notice.tone}`} role={room.notice.tone === "error" ? "alert" : "status"}>
           {room.notice.text}
-          <button type="button" className="btn btn-link" onClick={() => room.setNotice(null)} aria-label="알림 닫기">
+          <button type="button" className="btn btn-link" onClick={() => room.setNotice(null)} aria-label={t("알림 닫기")}>
             ✕
           </button>
         </p>
       )}
       {room.conflict && (
         <div className="banner banner-warn" role="alert">
-          다른 창에서 방이 바뀌었어요. 자동 병합은 하지 않아요.
+          {t("다른 창에서 방이 바뀌었어요. 자동 병합은 하지 않아요.")}
           <button type="button" className="btn" onClick={() => void room.reloadFromServer().then((ok) => ok && setAccountDraftAsk(true))}>
-            서버 버전 불러오기 (내 편집은 이 기기에 백업)
+            {t("서버 버전 불러오기 (내 편집은 이 기기에 백업)")}
           </button>
         </div>
       )}
       {guestRestore === "ask" && session.kind === "account" && (
         <div className="banner banner-info" role="alert">
-          이 기기의 임시 작품을 현재 로그인 계정({session.email ?? "내 계정"})에 저장할까요? 기존 방은 덮어쓰지 않고 작품을 추가해요.
+          {t("이 기기의 임시 작품을 현재 로그인 계정({account})에 저장할까요? 기존 방은 덮어쓰지 않고 작품을 추가해요.", { account: session.email ?? t("내 계정") })}
           <button
             type="button"
             className="btn btn-primary"
@@ -328,7 +331,7 @@ export function RoomApp() {
               router.replace("/room");
             }}
           >
-            저장
+            {t("저장")}
           </button>
           <button
             type="button"
@@ -339,21 +342,21 @@ export function RoomApp() {
               router.replace("/room");
             }}
           >
-            버리기
+            {t("버리기")}
           </button>
         </div>
       )}
       {guestRestore === "failed" && (
         <p className="banner banner-warn" role="alert">
-          임시 작품을 복원하지 못했어요 (기기 보관 실패·브라우저 데이터 삭제·다른 브라우저에서 메일을 연 경우). 파일을 다시 선택해 주세요.
+          {t("임시 작품을 복원하지 못했어요 (기기 보관 실패·브라우저 데이터 삭제·다른 브라우저에서 메일을 연 경우). 파일을 다시 선택해 주세요.")}
           <button type="button" className="btn btn-link" onClick={() => setGuestRestore("none")}>
-            닫기
+            {t("닫기")}
           </button>
         </p>
       )}
       {accountDraftAsk && (
         <div className="banner banner-info" role="alert">
-          이 기기에 저장하지 않은 편집이 있어요.
+          {t("이 기기에 저장하지 않은 편집이 있어요.")}
           <button
             type="button"
             className="btn"
@@ -362,7 +365,7 @@ export function RoomApp() {
               void room.applyAccountDraft();
             }}
           >
-            편집 불러오기
+            {t("편집 불러오기")}
           </button>
           <button
             type="button"
@@ -372,7 +375,7 @@ export function RoomApp() {
               void room.discardAccountDraft();
             }}
           >
-            버리기
+            {t("버리기")}
           </button>
         </div>
       )}
@@ -382,14 +385,14 @@ export function RoomApp() {
           <div className="status stage-badge" aria-live="polite">
             {guest ? (
               <span className="badge badge-temp map-glass">
-                임시 작품방 · {room.deviceKeep === "tab_only" ? "현재 탭에만 있어요" : room.deviceKeep === "kept" ? "이 기기에 보관 중" : "미저장"}
+                {t("임시 작품방")} · {room.deviceKeep === "tab_only" ? t("현재 탭에만 있어요") : room.deviceKeep === "kept" ? t("이 기기에 보관 중") : t("미저장")}
               </span>
             ) : (
-              <span className={`badge badge-${room.status} map-glass`}>{STATUS_LABEL[room.status]}</span>
+              <span className={`badge badge-${room.status} map-glass`}>{t(STATUS_LABEL[room.status])}</span>
             )}
             {guest && (
               <button type="button" className="btn btn-link btn-sm" onClick={() => void onSave()} disabled={room.status === "saving"}>
-                로그인하고 저장
+                {t("로그인하고 저장")}
               </button>
             )}
           </div>
@@ -402,20 +405,20 @@ export function RoomApp() {
               onItemKeyDown={onItemKeyDown}
               onItemFocus={onItemFocus}
               onBackgroundPointerDown={() => setSelected(null)}
-              ariaLabel={`내 작품방, 전시 작품 ${scene.items.length}개. 작품을 선택해 끌거나 방향키로 옮길 수 있어요.`}
+              ariaLabel={t("내 작품방, 전시 작품 {count}개. 작품을 선택해 끌거나 방향키로 옮길 수 있어요.", { count: scene.items.length })}
             />
             {empty && (
               <div className="stage-empty">
-                <p>전시 중인 작품이 없어요. 달린 선으로 첫 작품을 걸어 보세요.</p>
+                <p>{t("전시 중인 작품이 없어요. 달린 선으로 첫 작품을 걸어 보세요.")}</p>
                 <Link href="/routes" className="btn btn-primary btn-sm">
-                  코스 찾아 달리기
+                  {t("코스 찾아 달리기")}
                 </Link>
                 <Link href="/contents#import" className="btn btn-sm">
-                  기록 가져오기
+                  {t("기록 가져오기")}
                 </Link>
                 {room.model.artworkCount === 0 && (
                   <a href="#room-courses" className="btn btn-sm">
-                    체험·기본 코스 걸기
+                    {t("체험·기본 코스 걸기")}
                   </a>
                 )}
               </div>
@@ -423,11 +426,11 @@ export function RoomApp() {
           </div>
           {works.length > 0 && (
             <button type="button" className="btn btn-primary wide stage-share" onClick={() => setCardFor(selItem?.id ?? works[works.length - 1].item.id)}>
-              <Icon name="upload" size={20} />공유 카드 만들기
+              <Icon name="upload" size={20} />{t("공유 카드 만들기")}
             </button>
           )}
-          {!empty && <p className="hint center">작품을 누르면 크기·회전·색·액자를 바꿀 수 있어요.</p>}
-          {!empty && displayFull && <p className="hint">전시 한도(20개)에 도달했어요. 새 작품은 보관 목록에만 추가돼요.</p>}
+          {!empty && <p className="hint center">{t("작품을 누르면 크기·회전·색·액자를 바꿀 수 있어요.")}</p>}
+          {!empty && displayFull && <p className="hint">{t("전시 한도(20개)에 도달했어요. 새 작품은 보관 목록에만 추가돼요.")}</p>}
           {/* 작품이 하나도 없으면 오른쪽 패널이 숨으므로, 체험·기본 코스는 여기서 바로 걸 수 있게 한다 */}
           {empty && room.model.artworkCount === 0 && (
             <div id="room-courses">
@@ -440,10 +443,10 @@ export function RoomApp() {
           <div className="tabs" role="tablist">
             {(
               [
-                ...(selItem ? ([["edit", "편집"]] as const) : []),
-                ["archive", "보관 목록"],
-                ["export", "방 이미지"],
-                ["share", "링크"],
+                ...(selItem ? ([["edit", t("편집")]] as const) : []),
+                ["archive", t("보관 목록")],
+                ["export", t("방 이미지")],
+                ["share", t("링크")],
               ] as const
             ).map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={activeTab === k} className={`tab ${activeTab === k ? "tab-on" : ""}`} onClick={() => setTab(k)}>

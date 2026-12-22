@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
 import { LoginScreen } from "@/components/LoginScreen";
 import { safeNext } from "@/lib/safeNext";
+import { pageMetadata } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "로그인 — 요런" };
+export const generateMetadata = () => pageMetadata("로그인 — 요런");
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { next } = await searchParams;

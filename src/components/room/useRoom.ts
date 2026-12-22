@@ -14,6 +14,7 @@ import { renameRunArtwork } from "@/lib/run/storage";
 import { clampIntoRoom, compactZ, DEFAULT_STYLE, nextPlacement } from "@/lib/room/geometry";
 import { ApiError, api } from "@/lib/client/api";
 import { track } from "@/lib/client/analytics";
+import { tr } from "@/lib/i18n/client";
 
 export type Session = { kind: "loading" } | { kind: "guest" } | { kind: "account"; userId: string; email: string | null };
 export type SaveStatus = "saved" | "dirty" | "saving" | "failed";
@@ -142,14 +143,14 @@ export function useRoom(session: Session) {
     (view: ArtworkView) => {
       const m = modelRef.current;
       if (Object.keys(m.artworks).length >= ROOM.maxArtworksPerAccount) {
-        setNotice({ tone: "warn", text: `임시 작품은 ${ROOM.maxArtworksPerAccount}개까지 만들 수 있어요.` });
+        setNotice({ tone: "warn", text: tr("임시 작품은 {maxArtworksPerAccount}개까지 만들 수 있어요.", { maxArtworksPerAccount: ROOM.maxArtworksPerAccount }) });
         return;
       }
       const place = nextPlacement(m.items);
       const items = place
         ? [...m.items, { id: crypto.randomUUID(), artworkId: view.id, ...place, style: { ...DEFAULT_STYLE } }]
         : m.items;
-      if (!place) setNotice({ tone: "info", text: "전시 한도(20개)에 도달해 보관 목록에만 추가했어요. 기존 작품은 그대로예요." });
+      if (!place) setNotice({ tone: "info", text: tr("전시 한도(20개)에 도달해 보관 목록에만 추가했어요. 기존 작품은 그대로예요.") });
       markDirty({ ...m, items, artworks: { ...m.artworks, [view.id]: view }, artworkCount: m.artworkCount + 1 });
     },
     [markDirty],
@@ -184,15 +185,15 @@ export function useRoom(session: Session) {
       const kept = await persistNow();
       if (e instanceof ApiError && e.status === 409) {
         setConflict(true);
-        setNotice({ tone: "warn", text: "다른 창에서 방이 바뀌었어요. 자동으로 덮어쓰지 않았어요." });
+        setNotice({ tone: "warn", text: tr("다른 창에서 방이 바뀌었어요. 자동으로 덮어쓰지 않았어요.") });
       } else if (e instanceof ApiError && e.status === 401) {
-        setNotice({ tone: "error", text: "로그인이 만료됐어요. 다시 로그인한 뒤 저장해 주세요. 편집 내용은 유지돼요." });
+        setNotice({ tone: "error", text: tr("로그인이 만료됐어요. 다시 로그인한 뒤 저장해 주세요. 편집 내용은 유지돼요.") });
       } else {
         setNotice({
           tone: "error",
           text: kept
-            ? "저장하지 못했어요. 현재 편집 내용은 이 기기에 남아 있어요. 다시 시도해 주세요."
-            : "저장하지 못했어요. 이 기기에도 보관하지 못해 현재 탭에만 남아 있어요. 탭을 닫지 마세요.",
+            ? tr("저장하지 못했어요. 현재 편집 내용은 이 기기에 남아 있어요. 다시 시도해 주세요.")
+            : tr("저장하지 못했어요. 이 기기에도 보관하지 못해 현재 탭에만 남아 있어요. 탭을 닫지 마세요."),
         });
       }
       return false;
@@ -210,7 +211,7 @@ export function useRoom(session: Session) {
         commit(next);
         setConflict(true);
         setStatus("failed");
-        setNotice({ tone: "warn", text: "다른 창에서 방이 바뀌었어요. 서버 버전을 다시 불러와 주세요." });
+        setNotice({ tone: "warn", text: tr("다른 창에서 방이 바뀌었어요. 서버 버전을 다시 불러와 주세요.") });
       }
     },
     [commit],
@@ -225,7 +226,7 @@ export function useRoom(session: Session) {
         const okSaved = await save();
         if (!okSaved) return;
       }
-      setBusy("작품을 저장하는 중");
+      setBusy(tr("작품을 저장하는 중"));
       try {
         const before = modelRef.current.artworkCount;
         const r = await api<{ artworkId: string }>(`/api/artworks`, { method: "POST", body: toCreateRequest(view) });
@@ -233,9 +234,9 @@ export function useRoom(session: Session) {
         renameRunArtwork(view.id, r.artworkId);
         await loadServer();
         track({ name: before === 0 ? "first_art_saved" : "second_art_saved" });
-        setNotice({ tone: "info", text: "작품을 저장하고 방에 전시했어요." });
+        setNotice({ tone: "info", text: tr("작품을 저장하고 방에 전시했어요.") });
       } catch (e) {
-        setNotice({ tone: "error", text: e instanceof ApiError ? e.message : "작품을 저장하지 못했어요." });
+        setNotice({ tone: "error", text: e instanceof ApiError ? e.message : tr("작품을 저장하지 못했어요.") });
       } finally {
         setBusy(null);
       }
@@ -291,7 +292,7 @@ export function useRoom(session: Session) {
       if (m.items.some((i) => i.artworkId === artworkId)) return;
       const place = nextPlacement(m.items);
       if (!place) {
-        setNotice({ tone: "warn", text: "전시 한도(20개)에 도달했어요. 다른 작품을 방에서 뺀 뒤 전시해 주세요." });
+        setNotice({ tone: "warn", text: tr("전시 한도(20개)에 도달했어요. 다른 작품을 방에서 뺀 뒤 전시해 주세요.") });
         return;
       }
       let view = m.artworks[artworkId];
@@ -299,7 +300,7 @@ export function useRoom(session: Session) {
         try {
           view = await api<ArtworkView>(`/api/artworks/${artworkId}`);
         } catch (e) {
-          setNotice({ tone: "error", text: e instanceof ApiError ? e.message : "작품을 불러오지 못했어요." });
+          setNotice({ tone: "error", text: e instanceof ApiError ? e.message : tr("작품을 불러오지 못했어요.") });
           return;
         }
       }
@@ -335,7 +336,7 @@ export function useRoom(session: Session) {
           artworks: { ...cur.artworks, [artworkId]: { ...cur.artworks[artworkId], title: t, revision: r.artworkRevision } },
         }));
       } catch (e) {
-        setNotice({ tone: "error", text: e instanceof ApiError ? e.message : "제목을 바꾸지 못했어요." });
+        setNotice({ tone: "error", text: e instanceof ApiError ? e.message : tr("제목을 바꾸지 못했어요.") });
       }
     },
     [session, markDirty, rebase],
@@ -371,7 +372,7 @@ export function useRoom(session: Session) {
         }
         return true;
       } catch (e) {
-        setNotice({ tone: "error", text: e instanceof ApiError ? e.message : "삭제하지 못했어요." });
+        setNotice({ tone: "error", text: e instanceof ApiError ? e.message : tr("삭제하지 못했어요.") });
         return false;
       }
     },
@@ -403,10 +404,10 @@ export function useRoom(session: Session) {
     await persistNow(); // 현재 초안은 기기에 백업한 뒤 서버 버전을 불러온다.
     try {
       await loadServer();
-      setNotice({ tone: "info", text: "서버 버전을 불러왔어요. 이전 편집은 이 기기에 백업했어요." });
+      setNotice({ tone: "info", text: tr("서버 버전을 불러왔어요. 이전 편집은 이 기기에 백업했어요.") });
       return true;
     } catch (e) {
-      setNotice({ tone: "error", text: e instanceof ApiError ? e.message : "불러오지 못했어요." });
+      setNotice({ tone: "error", text: e instanceof ApiError ? e.message : tr("불러오지 못했어요.") });
       return false;
     }
   }, [persistNow, loadServer]);
@@ -443,10 +444,10 @@ export function useRoom(session: Session) {
     if (session.kind !== "account") return;
     const d = await DraftRepository.loadGuest().catch(() => null);
     if (!d) {
-      setNotice({ tone: "warn", text: "임시 작품을 복원하지 못했어요(기기 보관 실패·브라우저 데이터 삭제·다른 브라우저). 파일을 다시 선택해 주세요." });
+      setNotice({ tone: "warn", text: tr("임시 작품을 복원하지 못했어요(기기 보관 실패·브라우저 데이터 삭제·다른 브라우저). 파일을 다시 선택해 주세요.") });
       return;
     }
-    setBusy("임시 작품을 계정에 저장하는 중");
+    setBusy(tr("임시 작품을 계정에 저장하는 중"));
     const idMap = new Map<string, string>();
     let wasEmpty = true;
     try {
@@ -472,11 +473,11 @@ export function useRoom(session: Session) {
       }
       await DraftRepository.clearGuest().catch(() => undefined);
       track({ name: startCount === 0 ? "first_art_saved" : "second_art_saved" });
-      setNotice({ tone: "info", text: `임시 작품 ${idMap.size}개를 계정에 저장했어요.` });
+      setNotice({ tone: "info", text: tr("임시 작품 {count}개를 계정에 저장했어요.", { count: idMap.size }) });
     } catch (e) {
       setNotice({
         tone: "error",
-        text: `${idMap.size}개까지 저장했어요. ${e instanceof ApiError ? e.message : "나머지는 저장하지 못했어요."} 다시 시도하면 중복 없이 이어서 저장해요.`,
+        text: tr("{count}개까지 저장했어요. {reason} 다시 시도하면 중복 없이 이어서 저장해요.", { count: idMap.size, reason: e instanceof ApiError ? e.message : tr("나머지는 저장하지 못했어요.") }),
       });
     } finally {
       setBusy(null);
@@ -507,7 +508,7 @@ export function useRoom(session: Session) {
         try {
           await loadServer();
         } catch (e) {
-          if (!cancelled) setNotice({ tone: "error", text: e instanceof ApiError ? e.message : "작품방을 불러오지 못했어요." });
+          if (!cancelled) setNotice({ tone: "error", text: e instanceof ApiError ? e.message : tr("작품방을 불러오지 못했어요.") });
         }
       }
       if (!cancelled) setReady(true);

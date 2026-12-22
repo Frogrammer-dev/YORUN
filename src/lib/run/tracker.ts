@@ -4,6 +4,7 @@
 import { pointSegDist } from "@/lib/route/graph";
 import { rdpIndices } from "@/lib/art/rdp";
 import { haversineMeters } from "@/lib/gpx/metrics";
+import { tr } from "@/lib/i18n/client";
 
 const R = 6_371_000;
 const RAD = Math.PI / 180;
@@ -16,6 +17,9 @@ export interface Turn {
 }
 
 export const TURN_LABEL: Record<TurnDir, string> = { left: "좌회전", right: "우회전", uturn: "되돌아가기" };
+const TURN_PHRASE: Record<TurnDir, string> = { left: "좌회전이에요", right: "우회전이에요", uturn: "돌아서 주세요" };
+/** 음성·낭독 안내에 끼워 넣는 방향 */
+export const turnPhrase = (dir: TurnDir) => tr(TURN_PHRASE[dir]);
 
 /** 코스 위 진행 추적: 진행 거리·이탈 거리·다음 방향 안내 */
 export class RouteTracker {
@@ -97,7 +101,7 @@ export class RouteTracker {
 
   voiceWaypoints() {
     return this.turns.flatMap((turn, i) => {
-      const direction = turn.dir === "uturn" ? "돌아서 주세요" : TURN_LABEL[turn.dir] + "이에요";
+      const direction = turnPhrase(turn.dir);
       const previous = this.turns[i - 1]?.atMeters ?? 0;
       const offsets = turn.atMeters - previous >= 120 ? [100, 0] : [0];
       return offsets.map(offset => {
@@ -108,7 +112,7 @@ export class RouteTracker {
         const x = this.xs[start] + fraction * (this.xs[end] - this.xs[start]);
         const y = this.ys[start] + fraction * (this.ys[end] - this.ys[start]);
         return { lat: this.lat0 + y / (R * RAD), lon: this.lon0 + x / (R * RAD * this.cos0),
-          radius: offset ? 12 : 20, label: offset ? `약 100미터 후 ${direction}.` : `잠시 후 ${direction}.` };
+          radius: offset ? 12 : 20, label: offset ? tr("약 100미터 후 {direction}.", { direction }) : tr("잠시 후 {direction}.", { direction }) };
       });
     });
   }
@@ -226,7 +230,7 @@ export function formatDuration(ms: number) {
 export function spokenDuration(ms: number) {
   const s = Math.floor(ms / 1000);
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  return [h && `${h}시간`, m && `${m}분`, (sec || !(h || m)) && `${sec}초`].filter(Boolean).join(" ");
+  return [h && tr("{h}시간", { h }), m && tr("{m}분", { m }), (sec || !(h || m)) && tr("{sec}초", { sec })].filter(Boolean).join(" ");
 }
 
 /** 페이스 (분:초 /km) */

@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { browserSupabase } from "@/lib/client/supabaseBrowser";
+import { useT } from "@/lib/i18n/I18n";
 
 export function AccountButton() {
+  const t = useT();
   const [state, setState] = useState<"unknown" | "none" | "in" | "out">("unknown");
   useEffect(() => {
     const auth = browserSupabase()?.auth;
@@ -21,10 +23,10 @@ export function AccountButton() {
   if (state === "unknown" || state === "none") return null;
   if (state === "in") {
     return (
-      <Link href="/login" className="icon-btn" aria-label="내 계정">
+      <Link href="/login" className="icon-btn" aria-label={t("내 계정")}>
         <Icon name="person" size={24} />
       </Link>
     );
   }
-  return <Link href="/login" className="btn btn-primary btn-sm">로그인</Link>;
+  return <Link href="/login" className="btn btn-primary btn-sm">{t("로그인")}</Link>;
 }

@@ -4,6 +4,7 @@
 
 const PREF = "yorun.voice";
 import phrases from "./voicePhrases.json";
+import { clientLocale, localeTag } from "@/lib/i18n/client";
 export type RunVoice = "female" | "male";
 export function selectedVoice(): RunVoice {
   try { return localStorage.getItem("yorun.runVoice") === "male" ? "male" : "female"; }
@@ -67,10 +68,10 @@ function deviceSpeak(text: string) {
   if (!voiceSupported()) return;
   const s = window.speechSynthesis;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ko-KR";
-  const korean = s.getVoices().filter(v => /^ko(?:[-_]|$)/i.test(v.lang));
-  u.voice = korean.find(v => /enhanced|premium|natural|고품질/i.test(v.name))
-    ?? korean.find(v => v.default) ?? korean[0] ?? null;
+  u.lang = localeTag();
+  const voices = s.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === clientLocale());
+  u.voice = voices.find(v => /enhanced|premium|natural|고품질/i.test(v.name))
+    ?? voices.find(v => v.default) ?? voices[0] ?? null;
   u.rate = 0.98;
   s.speak(u);
 }
