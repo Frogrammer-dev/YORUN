@@ -8,13 +8,14 @@ test("@mobile 개발 피드에서 두 러너가 기록 공유, 응원, 댓글, �
   ])));
   await page.goto("/community?run=123");
   await expect(page.getByText(/개발용 피드/)).toBeVisible();
-  await expect(page.getByText("25:00")).toBeVisible();
+  await expect(page.getByRole("form", { name: "기록 공유" }).getByText("25:00")).toBeVisible();
   await page.getByLabel("러닝 한마디").fill(message);
   const sent = page.waitForRequest(r => r.url().endsWith("/api/community") && r.postDataJSON().kind === "post");
   await page.getByRole("button", { name: "피드에 올리기" }).click();
   expect((await sent).postDataJSON()).toEqual({ kind: "post", meters: 5000, seconds: 1500, drawing: true, body: message });
   const mine = page.getByRole("article").filter({ hasText: message });
   await expect(mine).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "피드에 기록을 올렸어요." })).toBeVisible();
   const other = await browser.newPage({ baseURL, viewport: { width: 360, height: 780 } });
   try {
     await other.goto("/community");
@@ -22,7 +23,7 @@ test("@mobile 개발 피드에서 두 러너가 기록 공유, 응원, 댓글, �
     await expect(card).toBeVisible();
     await expect(card.getByText("글 삭제")).toHaveCount(0);
     await card.getByText("응원 0").click();
-    await expect(card.getByText("응원 1")).toBeVisible();
+    await expect(card.getByRole("button", { name: "응원 1" })).toHaveAttribute("aria-pressed", "true");
     await card.getByText("댓글 0").click();
     await card.getByLabel("댓글").fill("수고했어요!");
     await card.getByText("등록").click();
@@ -35,7 +36,7 @@ test("@mobile 개발 피드에서 두 러너가 기록 공유, 응원, 댓글, �
     page.once("dialog", d => d.accept());
     await mine.getByText("글 삭제").click();
     await expect(mine).toHaveCount(0);
-    await other.getByText("새로고침").click();
+    await other.getByRole("button", { name: "새로고침" }).click();
     await expect(card).toHaveCount(0);
   } finally {
     await other.close();
