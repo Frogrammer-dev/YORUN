@@ -1,76 +1,160 @@
 .hub-page.community { max-width: 720px; }
 .community small { display: block; font-size: 13px; color: var(--text-2); }
-.feed-banner { background: var(--panel); color: var(--on-panel); display: flex; align-items: center; }
-.feed-banner { flex-wrap: wrap; gap: 16px; justify-content: space-between; padding: 24px 20px; border-radius: var(--r-lg); }
-.feed-banner h2 { margin: 0; font-size: 21px; }
-.feed-banner p { font-size: 14px; margin: 5px 0 0; color: var(--on-panel-2); }
-.feed-banner .btn { background: var(--panel-accent); color: var(--panel); }
-.feed-compose, .feed-post, .feed-thread { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
-.community :is(input, select, textarea) { font: inherit; min-width: 0; width: 100%; padding: 12px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
-.community select { margin-top: 8px; }
-.feed-numbers { display: grid; grid-template-columns: repeat(3,1fr); margin: 0; background: var(--surface-2); border-radius: 14px; text-align: center; padding: 16px 0; }
+.community .social-warn { color: var(--warn); }
+.community [tabindex="-1"] { outline: none; scroll-margin-top: calc(var(--appbar-h) + var(--tabbar-h)); }
+.community button { touch-action: manipulation; }
+.community :is(input, select, textarea) { font: inherit; font-size: 16px; min-width: 0; width: 100%; min-height: var(--tap); padding: 11px 12px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 12px; }
+.community label :is(input, select, textarea) { margin-top: 6px; }
+/* 잠깐 처리하는 동안 화면 전체가 깜빡이지 않게 늦게 흐려진다 */
+.community button[aria-disabled=true] { cursor: progress; }
+.community button[aria-disabled=true]:not(.btn) { opacity: .55; transition: opacity 80ms 250ms; }
+
+/* 커뮤니티 메뉴 */
+.social-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.social-tabs button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 60px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.social-tabs button[aria-current=page] { color: var(--brand-text); border-color: currentColor; font-weight: 800; }
+.social-tabs .social-me { margin-block: 8px; min-height: 44px; border-bottom: 0; border-left: 1px solid var(--line); }
+.social-note { display: flex; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--info-soft); font-size: 14px; }
+.social-note svg { flex: none; margin-top: 2px; }
+
+/* 화면 머리말 */
+.feed-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 16px; padding: 20px; border-radius: var(--r-lg); background: var(--panel); color: var(--on-panel); }
+.feed-banner > div { flex: 1 1 150px; min-width: 0; }
+.feed-banner h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.feed-banner p { font-size: 14px; margin: 4px 0 0; color: var(--on-panel-2); }
+.feed-banner .btn { min-height: 44px; border-color: transparent; background: var(--panel-accent); color: var(--panel); }
+
+/* 필터 */
+.social-tools { display: flex; align-items: center; gap: 8px; }
+.social-tools select { width: auto; flex: 0 1 130px; min-height: 44px; padding-block: 8px; }
+.social-tools > .icon-btn { flex: none; margin-left: auto; }
+.social-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.social-chips button { min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface); color: var(--text-2); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.social-chips button[aria-pressed=true] { border-color: var(--brand-text); background: var(--brand-soft); color: var(--brand-text); font-weight: 750; }
+
+/* 피드 */
+.feed-compose, .feed-post, .feed-thread { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.feed-compose label { font-size: 14px; font-weight: 650; }
+.feed-compose label > * { font-weight: 450; }
+.community .social-length { margin-top: -10px; text-align: right; }
+.social-scope { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); font-size: 13px; }
+.social-scope dt { font-weight: 700; }
+.social-scope dd { margin: 2px 0 0; color: var(--text-2); }
+.feed-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; background: var(--surface-2); border-radius: 14px; text-align: center; padding: 14px 0; }
 .feed-numbers dt { color: var(--text-2); font-size: 12px; }
-.feed-numbers dd { margin: 3px 0 0; font: 700 clamp(18px,5.6vw,26px)/1.2 var(--font-num); }
+.feed-numbers dd { margin: 3px 0 0; font: 700 clamp(18px, 5.6vw, 26px)/1.2 var(--font-num); }
 .feed-numbers div:first-child dd { color: var(--brand-text); }
 .feed-numbers small { display: inline; font: 500 12px var(--font-sans); }
 .feed-line { display: flex; gap: 10px; align-items: center; }
-.feed-line button:not(.btn), .feed-thread button:not(.btn) { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; background: transparent; color: var(--text-2); padding: 6px; border: 0; min-height: 40px; cursor: pointer; }
-.feed-line .feed-end { margin-left: auto; font-size: 13px; }
-.feed-filters { gap: 4px; }
-.feed-line button[aria-pressed=true] { background: var(--brand-soft); color: var(--brand-text); border-radius: 20px; padding-inline: 12px; }
-.feed-post button[aria-pressed=true] svg { fill: currentColor; }
-.feed-avatar { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--brand-text); background: var(--brand-soft); }
-.feed-post > p, .feed-thread div { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
-.feed-thread { border-top: 1px solid var(--line); padding-top: 12px; font-size: 15px; }
-.feed-thread .btn { flex-shrink: 0; }
-.feed-empty { text-align: center; padding: 52px 18px; }
-.feed-empty svg { color: var(--brand-text); margin-bottom: 14px; }
-.community [role=alert] { color: var(--danger); }
+.feed-who { flex: 1; min-width: 0; }
+.feed-who small { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.feed-kind { padding: 1px 7px; border-radius: var(--r-xs); background: var(--surface-2); font-weight: 600; }
+.feed-kind.drawing { background: var(--brand-soft); color: var(--brand-text); }
+.feed-end { flex: none; align-self: flex-start; margin-left: auto; min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.feed-avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--brand-text); background: var(--brand-soft); font-size: 18px; font-weight: 750; }
+.feed-avatar.small { width: 32px; height: 32px; font-size: 14px; }
+.runner-name { min-height: 44px; margin-block: -8px; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; font-weight: 750; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.feed-body.feed-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 16px; }
+.feed-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: -6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.feed-actions button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; border: 0; border-radius: 12px; background: transparent; color: var(--text-2); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.feed-actions button[aria-pressed=true] { background: var(--brand-soft); color: var(--brand-text); }
+.feed-actions button[aria-pressed=true] svg { fill: currentColor; }
+.feed-actions button[aria-expanded=true] { background: var(--surface-2); color: var(--text); }
+.feed-thread { padding-top: 14px; border-top: 1px solid var(--line); }
+.feed-thread ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.feed-thread li { padding: 6px 12px 10px; border-radius: 12px; background: var(--surface-2); }
+.feed-thread li p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+.feed-thread .runner-name { margin-block: 0; font-size: 14px; }
+.feed-thread .btn { flex-shrink: 0; min-height: var(--tap); }
+.community .feed-quiet { margin: 0; color: var(--text-2); font-size: 14px; }
+.feed-empty { display: grid; justify-items: center; gap: 8px; padding: 40px 18px; text-align: center; }
+.feed-empty > svg { color: var(--brand-text); }
+.feed-empty :is(h2, h3) { margin: 0; font-size: 18px; }
+.feed-empty > .btn, .feed-empty > .social-actions { margin-top: 10px; }
 
-.social-tabs { display: grid; grid-template-columns: 1fr 1fr 1.15fr 1fr; border-bottom: 1px solid var(--line); }
-.social-tabs button, .social-link, .runner-row { border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 650; padding: 0; cursor: pointer; min-height: 42px; }
-.social-tabs button { border-bottom: 3px solid transparent; }
-.social-tabs button[aria-pressed=true] { color: var(--brand-text); border-color: currentColor; font-weight: 800; }
-.social-link { color: var(--brand-text); overflow-wrap: anywhere; }
-.social-link.destructive { color: var(--danger); }
-.social-row, .runner-row { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
-.social-row > small, .social-row > button:last-child { flex-shrink: 0; }
-.social-tools select { max-width: 42%; margin: 0; font-size: 14px; }
-.social-tools button { padding-inline: 10px; border-radius: var(--r-pill); white-space: nowrap; }
-.social-tools button[aria-pressed=true], .social-badge { background: var(--brand-soft); color: var(--brand-text); }
-.social-badge { padding: 5px 10px; border-radius: var(--r-sm); font-size: 13px; font-weight: 700; }
-.social-notice { margin: 0; color: var(--brand-text); font-size: 14px; }
-.social-card { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); }
-.social-card h2 { font-size: 21px; margin-top: 4px; }
-.social-card .social-row:last-child { border-top: 1px solid var(--line); padding-top: 12px; }
-.social-card .social-row:last-child > :only-child { width: 100%; }
-.meet-info { display: grid; gap: 4px; line-height: 1.55; font-size: 15px; color: var(--text-2); }
-.meet-info strong { color: var(--brand-text); }
-.social-form { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
-.social-form label { display: grid; gap: 5px; min-width: 0; font-size: 14px; font-weight: 650; }
-.social-form :is(input,select,textarea) { margin: 0; font-size: 16px; font-weight: 450; }
-.social-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.runner-dialog { width: min(430px,calc(100% - 28px)); max-height: 85svh; padding: 20px; background: var(--surface); color: var(--text); border: none; border-radius: 22px; box-shadow: var(--sh-sheet); overflow-wrap: anywhere; }
+/* 크루와 모임 */
+.social-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--brand-text); font: inherit; font-size: 14px; font-weight: 650; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.back-crews { justify-self: start; align-self: flex-start; }
+.social-row { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+.social-row > .badge { flex: none; }
+.social-badge { min-width: 0; padding: 5px 10px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand-text); font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.social-card { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.social-card h3 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+.social-card > p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.meet-when { display: flex; gap: 14px; align-items: center; }
+.meet-date { flex: none; display: grid; justify-items: center; width: 68px; padding: 8px 4px; border-radius: 14px; background: var(--surface-2); line-height: 1.25; }
+.meet-date strong { font: 700 28px/1.1 var(--font-num); color: var(--brand-text); }
+.meet-date small { font-size: 12px; }
+.meet-info { display: grid; gap: 4px; min-width: 0; margin: 0; font-size: 15px; }
+.meet-info div { display: flex; gap: 10px; }
+.meet-info dt { flex: none; color: var(--text-2); }
+.meet-info dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.meet-left { margin-left: 4px; color: var(--brand-text); font-size: 13px; font-weight: 700; }
+.social-people { flex-wrap: wrap; row-gap: 0; padding-top: 6px; border-top: 1px solid var(--line); }
+.social-people > .social-link { flex: 1 1 130px; min-width: 0; }
+.social-count { display: grid; justify-items: end; margin-left: auto; font-size: 14px; font-weight: 600; }
+.social-count .social-link + small { margin-top: -8px; }
+.social-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.social-actions .btn { flex: 1 1 120px; min-height: var(--tap); }
+.social-form { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.social-form h3 { margin: 0; }
+.social-form label { min-width: 0; font-size: 14px; font-weight: 650; }
+.social-form :is(input, select, textarea) { font-weight: 450; }
+.social-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+
+/* 안내와 불러오는 중. 휴대폰에서는 입력칸과 키보드를 가리지 않게 알림을 위쪽에 띄운다 */
+.social-notice { margin: 0; color: var(--ok); font-size: 14px; font-weight: 600; }
+.community .social-error { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-size: 14px; font-weight: 600; }
+.social-error svg { flex: none; margin-top: 2px; }
+.social-toast { position: fixed; z-index: 890; left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r)); top: calc(var(--appbar-h) + var(--safe-t) + 8px); display: flex; align-items: center; max-width: 480px; margin-inline: auto; border-radius: 14px; font-size: 14px; font-weight: 600; pointer-events: none; }
+.social-toast.on { padding: 6px 6px 6px 14px; background: var(--ink); color: var(--on-ink); box-shadow: var(--sh-2); pointer-events: auto; }
+.social-toast.bad { background: var(--danger-soft); color: var(--danger); box-shadow: var(--sh-2), inset 0 0 0 1px var(--danger); }
+.social-toast > div:not(:empty) { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.social-toast svg { flex: none; }
+.social-toast .icon-btn { flex: none; background: transparent; color: inherit; }
+.social-toast a, .social-error a { color: inherit; }
+.social-skeleton { display: grid; gap: 12px; }
+.social-skeleton i { height: 18px; border-radius: 8px; background: var(--surface-2); animation: social-wait 1.2s ease-in-out infinite alternate; }
+.social-skeleton i:first-child { width: 45%; }
+.social-skeleton i:nth-child(2) { height: 64px; }
+@keyframes social-wait { to { opacity: .45; } }
+
+/* 러너 정보 */
+.runner-dialog { width: min(430px, calc(100% - 28px)); max-height: 85svh; padding: 0 20px 20px; background: var(--surface); color: var(--text); border: none; border-radius: 22px; box-shadow: var(--sh-sheet); overflow-wrap: anywhere; overscroll-behavior: contain; }
 .runner-dialog::backdrop { background: rgb(4 17 33 / .55); }
-.runner-dialog h2 { font-size: 19px; margin: 0; }
-.runner-dialog > * + * { margin-top: 14px; }
-.runner-dialog > p { white-space: pre-wrap; }
+.runner-dialog > * + *:not(.visually-hidden) { margin-top: 14px; }
+.runner-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; min-height: 60px; margin-right: -10px; background: var(--surface); }
+.runner-bar h2 { flex: 1; margin: 0; font-size: 19px; }
+.runner-bar .icon-btn:first-child { margin-left: -12px; }
 .runner-head { display: flex; align-items: center; gap: 14px; font-size: 20px; }
-.runner-head > span { display: grid; place-items: center; width: 54px; height: 54px; flex-shrink: 0; color: var(--panel-accent); background: var(--panel); border-radius: 50%; font-size: 22px; font-weight: 750; }
-.runner-row { width: 100%; text-align: left; border-bottom: 1px solid var(--line); }
-.runner-row span { white-space: nowrap; }
-.feed-post button.runner-name:not(.btn) { padding: 0; min-height: 26px; color: var(--text); font-size: 16px; font-weight: 750; text-align: left; overflow-wrap: anywhere; }
-.feed-post button.runner-name:hover { color: var(--brand-text); text-decoration: underline; }
-.feed-filters { flex-wrap: wrap; }
-.back-crews { justify-self: start; text-align: left; }
+.runner-head .feed-avatar { width: 56px; height: 56px; color: var(--panel-accent); background: var(--panel); font-size: 22px; }
+.runner-list { margin: 0; padding: 0; list-style: none; }
+.runner-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text-2); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.runner-row strong { flex: 1; min-width: 0; color: var(--text); font-size: 15px; }
+.runner-row > :not(strong) { flex: none; }
+
+@media (hover: hover) {
+  .runner-name:hover, .social-link:hover { text-decoration: underline; }
+  .feed-actions button:hover, .runner-row:hover { background-color: var(--surface-2); }
+  .feed-actions button[aria-pressed=true]:hover { background-color: var(--brand-soft); }
+}
 @media (max-width: 420px) {
-  .feed-filters button:not(.btn) { font-size: 13px; padding-inline: 4px; }
-  .social-tabs button { font-size: 13px; }
-  .social-tools { gap: 4px; }
-  .social-tools button { padding-inline: 6px; }
+  .social-chips button { padding-inline: 10px; font-size: 13px; }
+  .social-chips { gap: 5px; }
+}
+@media (max-width: 560px) {
+  /* 휴대폰에서는 엄지가 닿는 아래쪽 시트로 연다 */
+  .runner-dialog { width: 100%; max-width: none; margin: auto 0 0; padding-bottom: calc(20px + var(--safe-b)); border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
 }
 @media (max-width: 860px) {
   /* 입력에서 등록 버튼으로 초점이 옮겨갈 때 탭이 버튼을 가리지 않도록 한다. */
   .tab-shell:has(.community form:focus-within) .tabbar { display: none; }
   .community form button { scroll-margin-bottom: calc(var(--tabbar-h) + var(--safe-b) + 16px); }
+}
+@media (min-width: 861px) {
+  .social-toast { top: auto; bottom: 24px; }
+  .social-tabs button { grid-auto-flow: column; justify-content: center; min-height: 52px; gap: 8px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .social-skeleton i { animation: none; }
 }
