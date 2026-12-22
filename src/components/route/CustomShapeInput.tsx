@@ -50,6 +50,16 @@ export function CustomShapeInput({ value, onChange }: { value: ShapeGroup | null
   );
 }
 
+class OutlineError extends Error {}
+
+/** 실패 문구. 서버 쪽 문제면 제보받았을 때 원인을 찾을 수 있게 오류 코드와 요청 번호를 붙인다 */
+function outlineFailure(status: number, body: { code?: string; message?: string; requestId?: string } | null): string {
+  if (status >= 400 && status < 500 && body?.message) return body.message;
+  const code = status === 0 ? "network" : body?.code ?? `http_${status}`;
+  const id = body?.requestId ? ` · 요청 번호: ${body.requestId.slice(0, 8)}` : "";
+  return `${body?.message ?? "이미지 생성에 실패했어요. 잠시 후 다시 시도해 주세요."} (오류 코드: ${code}${id})`;
+}
+
 /** @로 시작하면 바로 글자를 그리고, 아니면 설명을 서버에 보내 윤곽을 받는다 */
 function PromptTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
   const [prompt, setPrompt] = useState("");
@@ -100,11 +110,11 @@ function PromptTab({ onChange }: { onChange: (g: ShapeGroup | null) => void }) {
     try {
       const response = await fetch("/api/recognition/outline", { method: "POST",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: input.text }), signal: controller.signal });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "윤곽을 만들지 못했어요.");
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.group) throw new OutlineError(outlineFailure(response.status, result));
       if (!controller.signal.aborted) onChange(result.group);
     } catch (error) {
-      if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : "다시 시도해 주세요.");
+      if (!controller.signal.aborted) setMessage(error instanceof OutlineError ? error.message : outlineFailure(0, null));
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
