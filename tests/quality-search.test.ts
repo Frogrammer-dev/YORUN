@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { StepBudget } from '@/lib/route/budget';
 import { evaluatePath, findRoutes, placeShape, toCandidate, type FindResult, type Placement, type RouteCandidate } from '@/lib/route/fit';
 import { buildGraph, EDGE_LIT, EDGE_MAJOR, EDGE_UNLIT, hasEdge, makeOrigin, project, unproject, type RawEdge } from '@/lib/route/graph';
-import { improveRoutes } from '@/lib/route/qualitySearch';
+import { improveRoutes, isUpright } from '@/lib/route/qualitySearch';
 import { SHAPE_BY_ID } from '@/lib/route/shapes';
 
 const square = SHAPE_BY_ID.square;
@@ -32,6 +32,13 @@ function grid(step = 250) {
   }
   return { g, ring, candidate };
 }
+
+it('keeps chosen drawings upright but lets symmetric shapes turn', () => {
+  const cat = SHAPE_BY_ID.cat;
+  for (const deg of [0, 30, -30, 345, 370]) expect(isUpright(cat, deg)).toBe(true);
+  for (const deg of [31, -45, 90, 180, -167, 510]) expect(isUpright(cat, deg)).toBe(false);
+  expect(isUpright(square, 90)).toBe(true);
+});
 
 function expired() { const budget = new StepBudget(0); budget.spend(); return budget; }
 function initial(candidates: RouteCandidate[]): FindResult { return { candidates, evaluated: 0, partial: false }; }

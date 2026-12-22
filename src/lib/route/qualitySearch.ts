@@ -45,6 +45,15 @@ export function budgetSlice(parent: Budget, start: number, end: number): Budget 
 }
 
 
+/** 지정한 그림·설명으로 만든 그림을 이보다 많이 기울여 놓지 않는다 (옆으로 눕거나 뒤집히면 닮음 점수가 높아도 알아보기 어렵다) */
+export const MAX_TILT_DEG = 30;
+
+/** 위아래가 있는 그림이 MAX_TILT_DEG 안으로 서 있는가 */
+export function isUpright(shape: ShapeDef, rotDeg: number): boolean {
+  if (shape.rotationFree || /^(square|diamond)$/.test(shape.id)) return true;
+  return Math.abs(((rotDeg % 360) + 540) % 360 - 180) <= MAX_TILT_DEG;
+}
+
 export type ImprovedEntry = { key: string; candidate: RouteCandidate; nodes: number[]; quality: number };
 
 /** 후보를 실제 도로로 다시 검사하고 품질(낮을수록 좋음)을 매겨 모은다 */
@@ -54,7 +63,8 @@ function assessor(g: RoadGraph, o: QualityOptions) {
   const inside = (x: number, y: number) => x >= o.region.minX && x <= o.region.maxX && y >= o.region.minY && y <= o.region.maxY;
   const assess = (c: RouteCandidate) => {
     const shape = shapes.get(c.shapeId);
-    if (!shape || !placeShape(shape.points, c.placement).every(([x,y]) => inside(x,y))) return;
+    if (!shape || (o.mode === 'shape' && !isUpright(shape,c.placement.rotDeg))) return;
+    if (!placeShape(shape.points, c.placement).every(([x,y]) => inside(x,y))) return;
     const nodes = c.latlngs.map(([lat,lon]) => g.nodeIndex.nearest(...project(g.origin,lat,lon), .5));
     if (nodes.length < 4 || nodes[0] !== nodes.at(-1) || !nodes.every((v,i) => v >= 0 && inside(g.x[v],g.y[v]) && (!i || hasEdge(g,nodes[i-1],v)))) return;
     const e = evaluatePath(g,shape,c.placement,nodes,o.minMeters,o.maxMeters);
@@ -92,7 +102,7 @@ function refineShape(g: RoadGraph, shape: ShapeDef, o: QualityOptions, local: Bu
   const { assess, sorted } = a;
   const context=contextFor(g,o.region);
   if(local.ok(.25))context.field ??= new DistanceField(g,o.region,12);
-  const global = globalSearch(g,shape,o.region,240,true,true,{minMeters:o.minMeters,maxMeters:o.maxMeters,budget:local,fraction:.25,distanceField:context.field});
+  const global = globalSearch(g,shape,o.region,240,o.mode === 'discover',true,{minMeters:o.minMeters,maxMeters:o.maxMeters,budget:local,fraction:.25,distanceField:context.field});
   evaluated += global.evaluated;
   global.pool.forEach(assess);
   if (local.ok(.7)) {
