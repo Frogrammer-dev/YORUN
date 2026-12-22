@@ -10,6 +10,8 @@ export interface RunLogEntry {
   activeMs: number;
   /** 고른 그림 코스로 달렸는가 */
   onCourse: boolean;
+  /** 작품방에 건 작품. 공유 카드에 시간과 페이스를 넣을 때 쓰고 서버로 보내지 않는다 */
+  artworkId?: string;
 }
 
 export const RUN_LOG_LIMIT = 500;

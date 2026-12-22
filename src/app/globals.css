@@ -199,6 +199,39 @@ legend { font-weight: 700; font-size: var(--fs-callout); padding-right: var(--sp
 
 /* ───────── 작품방 ───────── */
 .room-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--sp-5); padding: var(--sp-5) var(--gutter); align-items: start; max-width: 1400px; margin: 0 auto; }
+.stage-share { margin-top: var(--sp-3); }
+.archive-thumb { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--brand-text); }
+.archive-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* 공유 카드: 휴대폰은 화면 전체, 넓은 화면은 미리보기와 선택지를 나란히 */
+.card-dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--text); }
+.card-dialog[open] { display: flex; flex-direction: column; }
+.card-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.card-bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--sp-1) + var(--safe-t)) var(--sp-2) var(--sp-1) var(--gutter); }
+.card-bar h2 { margin: 0; font-size: var(--fs-title3); outline: none; }
+.card-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--gutter) var(--sp-4); }
+.card-stage { display: flex; justify-content: center; padding: var(--sp-2) 0 var(--sp-4); }
+.card-stage canvas { max-width: 100%; max-height: 44dvh; border-radius: var(--r-md); box-shadow: var(--sh-2); }
+/* 투명 배경은 흰 글자가 보이게 어두운 바둑판 위에 보여 준다 (저장한 이미지에는 없다) */
+.card-stage canvas.is-clear { background: repeating-conic-gradient(#4b515c 0 25%, #5a606b 0 50%) 0 0 / 24px 24px; }
+.card-options { display: flex; flex-direction: column; gap: var(--sp-4); }
+.card-options h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-caption); font-weight: 700; color: var(--text-2); }
+.card-options .hint, .card-options .field { margin: 0; }
+.card-options [role="group"] .hint { margin-top: var(--sp-2); }
+.card-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.card-chips button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-callout); font-weight: 600; cursor: pointer; }
+.card-chips button[aria-pressed="true"] { border-color: var(--brand-text); background: var(--brand-soft); color: var(--brand-text); }
+.card-chips small { font-weight: 500; }
+.card-actions { flex: none; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) var(--gutter) calc(var(--sp-3) + var(--safe-b)); border-top: 1px solid var(--line); background: var(--surface); }
+.card-actions .btn { flex: 1; }
+.card-message { flex-basis: 100%; margin: 0; font-size: var(--fs-caption); color: var(--text-2); }
+.card-message.is-bad { color: var(--danger); }
+@media (min-width: 720px) {
+  .card-dialog { width: min(860px, 94vw); height: auto; max-height: 90dvh; margin: auto; border-radius: var(--r-sheet); }
+  .card-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-6); align-items: start; }
+  .card-stage canvas { max-height: 62dvh; }
+  .card-actions { justify-content: flex-end; }
+  .card-actions .btn { flex: 0 1 180px; }
+}
 .room-more { display: flex; flex-direction: column; gap: var(--sp-3); max-width: 1400px; margin: 0 auto; padding: var(--sp-2) var(--gutter) var(--sp-6); }
 .stage-canvas { width: 100%; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 0 var(--c-white-70) inset, 0 24px 48px -24px var(--c-rgb-10-20-40-35); background: var(--c-ddd); }
 .scene { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
@@ -590,7 +623,7 @@ legend { font-weight: 700; font-size: var(--fs-callout); padding-right: var(--sp
   /* 씬 상자를 4:3 그대로 줄여 위아래에 빈 테두리가 남지 않게 한다 */
   .room-page.editing .stage-canvas { max-height: 38svh; display: flex; justify-content: center; background: transparent; box-shadow: none; }
   .room-page.editing .stage-canvas .scene { width: min(100%, calc(38svh * 4 / 3)); height: auto; aspect-ratio: 4 / 3; }
-  .room-page.editing .stage-tools, .room-page.editing .stage-badge, .room-page.editing .stage > .hint { display: none; }
+  .room-page.editing .stage-tools, .room-page.editing .stage-badge, .room-page.editing .stage > .hint, .room-page.editing .stage-share { display: none; }
 }
 
 /* ───────── 그림 직접 그리기 (/routes) ───────── */

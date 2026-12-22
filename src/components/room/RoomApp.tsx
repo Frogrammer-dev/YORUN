@@ -15,6 +15,7 @@ import { SceneSvg } from "@/components/SceneSvg";
 import { ItemPanel } from "./ItemPanel";
 import { ArchivePanel, CoursesPanel, ExportPanel, LoginPanel, SharePanel } from "./Panels";
 import { RoomMore } from "./RoomMore";
+import { ShareCardDialog } from "./ShareCardDialog";
 import { useRoom, type SaveStatus, type Session } from "./useRoom";
 import { Icon } from "@/components/Icon";
 
@@ -37,6 +38,7 @@ export function RoomApp() {
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("archive");
   const [guestRestore, setGuestRestore] = useState<"none" | "ask" | "failed">("none");
+  const [cardFor, setCardFor] = useState<string | null>(null);
   const [accountDraftAsk, setAccountDraftAsk] = useState(false);
   // 작품 뒤 흐린 도로망: 이 기기에 보관된 것만 쓰고, 켜기/끄기도 이 기기에만 기억한다.
   const [showMap, setShowMap] = useState(() => {
@@ -244,6 +246,10 @@ export function RoomApp() {
   // "편집" 탭은 작품을 골랐을 때만 있다. 고른 작품이 없어지면 보관 목록을 보여 준다.
   const activeTab: Tab = tab === "edit" && !selItem ? "archive" : tab;
   const empty = scene.items.length === 0;
+  const works = room.model.items.flatMap((item) => {
+    const artwork = room.model.artworks[item.artworkId];
+    return artwork ? [{ item, artwork }] : [];
+  });
   const displayFull = room.model.items.length >= ROOM.maxDisplayed;
 
   return (
@@ -415,6 +421,11 @@ export function RoomApp() {
               </div>
             )}
           </div>
+          {works.length > 0 && (
+            <button type="button" className="btn btn-primary wide stage-share" onClick={() => setCardFor(selItem?.id ?? works[works.length - 1].item.id)}>
+              <Icon name="upload" size={20} />공유 카드 만들기
+            </button>
+          )}
           {!empty && <p className="hint center">작품을 누르면 크기·회전·색·액자를 바꿀 수 있어요.</p>}
           {!empty && displayFull && <p className="hint">전시 한도(20개)에 도달했어요. 새 작품은 보관 목록에만 추가돼요.</p>}
           {/* 작품이 하나도 없으면 오른쪽 패널이 숨으므로, 체험·기본 코스는 여기서 바로 걸 수 있게 한다 */}
@@ -431,8 +442,8 @@ export function RoomApp() {
               [
                 ...(selItem ? ([["edit", "편집"]] as const) : []),
                 ["archive", "보관 목록"],
-                ["export", "이미지"],
-                ["share", "공유"],
+                ["export", "방 이미지"],
+                ["share", "링크"],
               ] as const
             ).map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={activeTab === k} className={`tab ${activeTab === k ? "tab-on" : ""}`} onClick={() => setTab(k)}>
@@ -440,7 +451,7 @@ export function RoomApp() {
               </button>
             ))}
           </div>
-          {activeTab === "edit" && selItem && selArt && <ItemPanel key={selItem.id} room={room} item={selItem} artwork={selArt} onClose={() => setSelected(null)} />}
+          {activeTab === "edit" && selItem && selArt && <ItemPanel key={selItem.id} room={room} item={selItem} artwork={selArt} onShare={() => setCardFor(selItem.id)} onClose={() => setSelected(null)} />}
           {activeTab === "archive" && (
             <>
               <ArchivePanel room={room} session={session} />
@@ -459,6 +470,7 @@ export function RoomApp() {
         </aside>
       </div>
       <RoomMore />
+      {cardFor && works.length > 0 && <ShareCardDialog works={works} initialId={cardFor} onClose={() => setCardFor(null)} />}
     </main>
   );
 }

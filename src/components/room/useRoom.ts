@@ -10,6 +10,7 @@ import { RoadMapStore } from "@/lib/art/roadMap";
 import { ROOM, type Theme } from "@/lib/contracts/limits";
 import type { ArtworkView, MyRoomDto, RoomItem, ShareStatusDto } from "@/lib/contracts/types";
 import { DraftRepository } from "@/lib/draft/DraftRepository";
+import { renameRunArtwork } from "@/lib/run/storage";
 import { clampIntoRoom, compactZ, DEFAULT_STYLE, nextPlacement } from "@/lib/room/geometry";
 import { ApiError, api } from "@/lib/client/api";
 import { track } from "@/lib/client/analytics";
@@ -229,6 +230,7 @@ export function useRoom(session: Session) {
         const before = modelRef.current.artworkCount;
         const r = await api<{ artworkId: string }>(`/api/artworks`, { method: "POST", body: toCreateRequest(view) });
         await RoadMapStore.rename(view.id, r.artworkId);
+        renameRunArtwork(view.id, r.artworkId);
         await loadServer();
         track({ name: before === 0 ? "first_art_saved" : "second_art_saved" });
         setNotice({ tone: "info", text: "작품을 저장하고 방에 전시했어요." });
@@ -455,6 +457,7 @@ export function useRoom(session: Session) {
         const r = await api<{ artworkId: string }>("/api/artworks", { method: "POST", body: toCreateRequest(a) });
         idMap.set(a.id, r.artworkId);
         await RoadMapStore.rename(a.id, r.artworkId);
+        renameRunArtwork(a.id, r.artworkId);
       }
       const dto = await loadServer();
       // 원래 빈 방이었다면 임시 방에서 꾸민 배치·스타일을 그대로 옮긴다.

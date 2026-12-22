@@ -75,6 +75,12 @@ export const recoverRecord = (a: ActiveRun): RunRecord => pause(a.record, a.save
 // 끝낸 달리기의 거리·시간만 남긴다 (메인 탭 통계용). 위치는 저장하지 않는다.
 export const loadRunLog = (): RunLogEntry[] => read<RunLogEntry[]>(RUN_LOG_KEY) ?? [];
 export const saveRunLog = (entry: RunLogEntry) => write(RUN_LOG_KEY, upsertRunLog(loadRunLog(), entry));
+/** 달리기 기록에 작품을 잇는다 */
+export const linkRunArtwork = (runId: number, artworkId: string) =>
+  write(RUN_LOG_KEY, loadRunLog().map((e) => (e.id === runId ? { ...e, artworkId } : e)));
+/** 임시 작품을 계정에 저장하면 작품 번호가 바뀐다 */
+export const renameRunArtwork = (from: string, to: string) =>
+  write(RUN_LOG_KEY, loadRunLog().map((e) => (e.artworkId === from ? { ...e, artworkId: to } : e)));
 export const removeRunLog = (id: number) => write(RUN_LOG_KEY, loadRunLog().filter((e) => e.id !== id));
 
 // ───────────────────────── 포인트 (지금은 이 기기에만 보관) ─────────────────────────

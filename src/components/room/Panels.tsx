@@ -10,6 +10,7 @@ import type { Scene } from "@/lib/render/scene";
 import { ApiError, api } from "@/lib/client/api";
 import { track } from "@/lib/client/analytics";
 import { browserSupabase } from "@/lib/client/supabaseBrowser";
+import { Icon, PathThumb } from "@/components/Icon";
 import type { RoomApi, Session } from "./useRoom";
 import { trialArtwork, trialTitle } from "@/lib/art/fromTrial";
 import { GUEST_RECORDS, loadTrialRecords, type TrialRecord } from "@/lib/battle/trialRecords";
@@ -67,7 +68,13 @@ export function ArchivePanel({ room, session }: { room: RoomApi; session: Sessio
       <ul className="archive">
         {rows.map((a) => (
           <li key={a.id}>
-            <span>
+            <span className="archive-thumb" aria-hidden="true">
+              {/* 서버 목록에는 선이 없어, 방에 걸린 작품만 모양을 보여 준다 */}
+              {room.model.artworks[a.id]
+                ? <PathThumb size={48} lines={room.model.artworks[a.id].renderLines.map((l) => l.map(([x, y]) => [x, 1 - y] as [number, number]))} />
+                : <Icon name="frame" size={24} />}
+            </span>
+            <span className="archive-name">
               <strong>{a.title}</strong>
               {a.demo && <em className="tag">예시</em>}
               <br />
@@ -211,6 +218,7 @@ export function SharePanel({ room, session, onNeedLogin }: { room: RoomApi; sess
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  const [copied, setCopied] = useState(false);
   const share: ShareStatusDto | null = room.model.share;
 
   if (session.kind !== "account") {
@@ -239,6 +247,7 @@ export function SharePanel({ room, session, onNeedLogin }: { room: RoomApi; sess
         body: { expectedRevision: room.model.revision, includeTitles, includeDistances, displayName: displayName.trim() || null },
       });
       setUrl(r.url);
+      setCopied(false);
       room.setShare({ id: r.shareId, expiresAt: r.expiresAt, sourceRevision: r.sourceRevision, createdAt: new Date().toISOString() });
       track({ name: "share_created" });
     } catch (e) {
@@ -295,9 +304,16 @@ export function SharePanel({ room, session, onNeedLogin }: { room: RoomApi; sess
         <div className="card">
           <p>이 주소는 지금 한 번만 보여 드려요.</p>
           <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="공유 링크" />
-          <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(url)}>
-            복사
+          <button type="button" className="btn" onClick={() => {
+            navigator.clipboard.writeText(url).then(() => setCopied(true), () => setError("복사하지 못했어요. 주소를 길게 눌러 복사해 주세요."));
+          }}>
+            {copied ? "복사했어요" : "복사"}
           </button>
+          {"share" in navigator && (
+            <button type="button" className="btn btn-primary" onClick={() => void navigator.share({ url }).catch(() => undefined)}>
+              보내기
+            </button>
+          )}
         </div>
       )}
       {error && (

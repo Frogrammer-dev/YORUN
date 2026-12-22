@@ -73,7 +73,7 @@ test("버튼·키보드·드래그로 편집", async ({ page }) => {
 
 test("PNG 1000×750 내보내기", async ({ page }, info) => {
   await startWithHeart(page);
-  await page.getByRole("tab", { name: "이미지" }).click();
+  await page.getByRole("tab", { name: "방 이미지" }).click();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "PNG 저장" }).click()]);
   const path = info.outputPath("export.png");
   await dl.saveAs(path);
@@ -84,7 +84,7 @@ test("PNG 1000×750 내보내기", async ({ page }, info) => {
 
 test("비로그인 공유는 로그인 안내, 저장 서비스 미설정 안내", async ({ page }) => {
   await startWithHeart(page);
-  await page.getByRole("tab", { name: "공유" }).click();
+  await page.getByRole("tab", { name: "링크" }).click();
   await expect(page.getByText("로그인해 저장한 작품방에서 만들 수 있어요")).toBeVisible();
   await page.getByRole("button", { name: "로그인하고 저장" }).last().click();
   await expect(page.getByText("설정되어 있지 않아요")).toBeVisible();
