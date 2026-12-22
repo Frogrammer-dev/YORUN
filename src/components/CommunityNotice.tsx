@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { failure, type Notice } from "@/lib/community";
 import { browserSupabase } from "@/lib/client/supabaseBrowser";
 import { Icon } from "./Icon";
+import { useT } from "@/lib/i18n/I18n";
 
 export type Say = (notice?: Notice) => void;
 
@@ -44,7 +45,8 @@ export function restoreFocus(target: { current: HTMLElement | null }) {
 const loginHref = () => "/login?next=" + encodeURIComponent(location.pathname + location.search);
 
 export function LoginLink({ className }: { className?: string }) {
-  return <Link className={className} href={loginHref()}>로그인하기</Link>;
+  const t = useT();
+  return <Link className={className} href={loginHref()}>{t("로그인하기")}</Link>;
 }
 
 /** 폼이나 대화상자 안에 띄우는 실패 안내 */
@@ -56,16 +58,18 @@ export function InlineError({ notice }: { notice?: Notice }) {
 
 /** 목록을 불러오지 못했을 때 목록 자리에 띄운다 */
 export function LoadError({ notice, retry }: { notice: Notice; retry: () => void }) {
+  const t = useT();
   return <section className="hub-card feed-empty">
     <Icon name="warn" size={36} />
-    <h3>목록을 불러오지 못했어요</h3>
+    <h3>{t("목록을 불러오지 못했어요")}</h3>
     <p role="alert">{notice.text}</p>
-    <button className="btn btn-secondary" onClick={retry}>다시 시도</button>
+    <button className="btn btn-secondary" onClick={retry}>{t("다시 시도")}</button>
   </section>;
 }
 
 /** 읽어 줄 영역은 미리 그려 두고 내용만 바꾼다. 성공 안내는 잠시 뒤 닫힌다. */
 export function Toast({ notice, close }: { notice?: Notice; close: () => void }) {
+  const t = useT();
   const latest = useRef(close);
   useEffect(() => { latest.current = close; });
   useEffect(() => {
@@ -76,7 +80,7 @@ export function Toast({ notice, close }: { notice?: Notice; close: () => void })
   return <div className={"social-toast" + (notice ? " on" : "") + (notice?.bad ? " bad" : "")}>
     <div role="status">{notice && !notice.bad && <><Icon name="check" size={20} /><span>{notice.text}</span></>}</div>
     <div role="alert">{notice?.bad && <><Icon name="warn" size={20} /><span>{notice.text} {notice.login && <LoginLink />}</span></>}</div>
-    {notice && <button className="icon-btn" aria-label="알림 닫기" onClick={close}><Icon name="close" size={18} /></button>}
+    {notice && <button className="icon-btn" aria-label={t("알림 닫기")} onClick={close}><Icon name="close" size={18} /></button>}
   </div>;
 }
 

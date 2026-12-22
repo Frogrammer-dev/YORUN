@@ -4,6 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { applyBasemap, type Basemap } from "./basemap";
+import { tr } from "@/lib/i18n/client";
 
 export type { Basemap } from "./basemap";
 export { mapAlive } from "./basemap";
@@ -97,14 +98,14 @@ function compactAttribution(L: LeafletNS, map: Leaflet.Map) {
       const btn = L.DomUtil.create("button", "attr-toggle") as HTMLButtonElement;
       btn.type = "button";
       btn.textContent = "ⓘ";
-      btn.setAttribute("aria-label", "지도 출처 보기");
+      btn.setAttribute("aria-label", tr("지도 출처 보기"));
       btn.setAttribute("aria-expanded", "false");
       btn.setAttribute("aria-controls", attr.id);
       L.DomEvent.disableClickPropagation(btn);
       L.DomEvent.on(btn, "click", () => {
         const open = attr.classList.toggle("attr-open");
         btn.setAttribute("aria-expanded", String(open));
-        btn.setAttribute("aria-label", open ? "지도 출처 접기" : "지도 출처 보기");
+        btn.setAttribute("aria-label", open ? tr("지도 출처 접기") : tr("지도 출처 보기"));
       });
       return btn;
     },

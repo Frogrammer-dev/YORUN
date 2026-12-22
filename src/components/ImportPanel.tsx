@@ -12,6 +12,7 @@ import { dateCandidates, formatDistance, trackDistanceMeters } from "@/lib/gpx/m
 import { hasDrawableSegment, parseGpxFile, type ParseStage, type ParsedGpx } from "@/lib/gpx/parser";
 import { durationBucket, track } from "@/lib/client/analytics";
 import { Icon } from "./Icon";
+import { useT } from "@/lib/i18n/I18n";
 
 type Step =
   | { kind: "idle" }
@@ -30,8 +31,9 @@ interface Props {
 }
 
 export function ImportPanel({ onCreated, compact, disabledReason }: Props) {
+  const tl = useT();
   const [step, setStep] = useState<Step>({ kind: "idle" });
-  const [title, setTitle] = useState(DEFAULT_TITLE);
+  const [title, setTitle] = useState(tl(DEFAULT_TITLE));
   const [date, setDate] = useState<string>("");
   const abortRef = useRef<AbortController | null>(null);
   const startedAt = useRef(0);
@@ -56,8 +58,8 @@ export function ImportPanel({ onCreated, compact, disabledReason }: Props) {
         onProgress: (stage, fraction) => setStep({ kind: "working", stage, fraction }),
       });
       const drawable = parsed.tracks.filter(hasDrawableSegment);
-      if (drawable.length === 0) throw new ImportError("no_valid_segment", "그릴 수 있는 구간 없음");
-      setTitle(DEFAULT_TITLE);
+      if (drawable.length === 0) throw new ImportError("no_valid_segment", tl("그릴 수 있는 구간 없음"));
+      setTitle(tl(DEFAULT_TITLE));
       setDate("");
       if (parsed.tracks.length > 1) setStep({ kind: "chooseTrack", parsed });
       else setStep({ kind: "details", parsed, trackIndex: 0 });
@@ -89,7 +91,7 @@ export function ImportPanel({ onCreated, compact, disabledReason }: Props) {
     <div className={compact ? "import import-compact" : "import"}>
       <label className={`btn btn-secondary ${compact ? "" : "btn-lg"} ${disabledReason ? "btn-disabled" : ""}`} aria-disabled={!!disabledReason || busy}>
         <Icon name="upload" size={18} />
-        {compact ? "작품 추가 (GPX)" : "내 GPX로 시작"}
+        {compact ? tl("작품 추가 (GPX)") : tl("내 GPX로 시작")}
         <input
           ref={fileInput}
           type="file"
@@ -104,11 +106,11 @@ export function ImportPanel({ onCreated, compact, disabledReason }: Props) {
       {step.kind === "working" && (
         <div className="card" role="status" aria-live="polite">
           <p>
-            {STAGE_LABEL[step.stage]}… {Math.round(step.fraction * 100)}%
+            {tl(STAGE_LABEL[step.stage])}… {Math.round(step.fraction * 100)}%
           </p>
           <progress max={1} value={step.fraction} />
           <button type="button" className="btn" onClick={() => abortRef.current?.abort()}>
-            취소
+            {tl("취소")}
           </button>
         </div>
       )}
@@ -120,7 +122,7 @@ export function ImportPanel({ onCreated, compact, disabledReason }: Props) {
           </p>
           <p>{step.action}</p>
           <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
-            다른 파일 선택
+            {tl("다른 파일 선택")}
           </button>
         </div>
       )}
@@ -128,7 +130,7 @@ export function ImportPanel({ onCreated, compact, disabledReason }: Props) {
       {step.kind === "chooseTrack" && (
         <div className="card">
           <p>
-            <strong>전시할 기록 하나를 선택해 주세요.</strong>
+            <strong>{tl("전시할 기록 하나를 선택해 주세요.")}</strong>
           </p>
           <ul className="track-list">
             {step.parsed.tracks.map((t) => {
@@ -141,15 +143,14 @@ export function ImportPanel({ onCreated, compact, disabledReason }: Props) {
                     disabled={!ok}
                     onClick={() => setStep({ kind: "details", parsed: step.parsed, trackIndex: t.index })}
                   >
-                    {t.name ? t.name : `트랙 ${t.index + 1}`} · {t.segments.length}개 구간 · {formatDistance(trackDistanceMeters(t))}
-                    {!ok && " (그릴 수 없음)"}
+                    {t.name || tl("트랙 {n}", { n: t.index + 1 })} · {tl("{count}개 구간", { count: t.segments.length })} · {formatDistance(trackDistanceMeters(t))}{!ok && " " + tl("(그릴 수 없음)")}
                   </button>
                 </li>
               );
             })}
           </ul>
           <button type="button" className="btn btn-link" onClick={() => setStep({ kind: "idle" })}>
-            취소
+            {tl("취소")}
           </button>
         </div>
       )}
@@ -180,6 +181,7 @@ function DetailsForm(p: {
   onCancel: () => void;
   onCreate: () => void;
 }) {
+  const tl = useT();
   const t = p.parsed.tracks[p.trackIndex];
   const dates = dateCandidates(t);
   const segs = t.segments.length;
@@ -199,21 +201,21 @@ function DetailsForm(p: {
         p.onCreate();
       }}
     >
-      <h3 id="import-card-title">작품으로 만들기</h3>
+      <h3 id="import-card-title">{tl("작품으로 만들기")}</h3>
       <p className="import-summary">
         <Icon name="frame" size={18} />
-        <span className="num">{(trackDistanceMeters(t) / 1000).toFixed(2)}</span> km · {segs}개 구간
+        <span className="num">{(trackDistanceMeters(t) / 1000).toFixed(2)}</span> {`km · ${tl("{count}개 구간", { count: segs })}`}
       </p>
-      {segs > 1 && <p className="note">기록에 {segs}개 구간이 있어요. 사이를 연결하지 않고 전시합니다.</p>}
+      {segs > 1 && <p className="note">{tl("기록에 {segs}개 구간이 있어요. 사이를 연결하지 않고 전시합니다.", { segs })}</p>}
       <label className="field">
-        <span>작품 제목</span>
+        <span>{tl("작품 제목")}</span>
         <input value={p.title} maxLength={60} onChange={(e) => p.setTitle(e.target.value)} required />
       </label>
       {dates.length > 0 && (
         <label className="field">
-          <span>기록 날짜 (선택)</span>
+          <span>{tl("기록 날짜 (선택)")}</span>
           <select value={p.date} onChange={(e) => p.setDate(e.target.value)}>
-            <option value="">저장하지 않음</option>
+            <option value="">{tl("저장하지 않음")}</option>
             {dates.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -223,14 +225,14 @@ function DetailsForm(p: {
         </label>
       )}
       <p className="hint">
-        GPS 좌표 기반 추정 거리 {formatDistance(trackDistanceMeters(t))} · 파일명·기기 정보·원래 위치는 서버에 저장하지 않아요. 작품 뒤 도로망은 기록 주변 범위로 도로 자료를 받아 이 기기에만 보관해요.
+        {tl("GPS 좌표 기반 추정 거리 {distance} · 파일명·기기 정보·원래 위치는 서버에 저장하지 않아요. 작품 뒤 도로망은 기록 주변 범위로 도로 자료를 받아 이 기기에만 보관해요.", { distance: formatDistance(trackDistanceMeters(t)) })}
       </p>
       <div className="row import-actions">
         <button type="submit" className="btn btn-primary">
-          작품 만들기
+          {tl("작품 만들기")}
         </button>
         <button type="button" className="btn btn-link" onClick={p.onCancel}>
-          취소
+          {tl("취소")}
         </button>
       </div>
     </form>

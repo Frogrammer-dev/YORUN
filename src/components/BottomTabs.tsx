@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark, Icon, type IconName } from "./Icon";
+import { useT } from "@/lib/i18n/I18n";
 
 const TABS: Array<{ href: string; label: string; icon: IconName; also: string[] }> = [
   { href: "/", label: "메인", icon: "home", also: [] },
@@ -13,12 +14,13 @@ const TABS: Array<{ href: string; label: string; icon: IconName; also: string[] 
 ];
 
 export function BottomTabs() {
+  const tl = useT();
   const pathname = usePathname();
   return (
-    <nav className="tabbar" aria-label="주요 메뉴">
+    <nav className="tabbar" aria-label={tl("주요 메뉴")}>
       <span className="tabbar-brand" aria-hidden="true">
         <BrandMark size={26} />
-        요런
+        {tl("요런")}
       </span>
       {TABS.map((t) => {
         const on = t.href === "/" ? pathname === "/" : [t.href, ...t.also].some((p) => pathname.startsWith(p));
@@ -27,7 +29,7 @@ export function BottomTabs() {
             <span className="tabbar-pill">
               <Icon name={t.icon} size={22} />
             </span>
-            <span>{t.label}</span>
+            <span>{tl(t.label)}</span>
           </Link>
         );
       })}

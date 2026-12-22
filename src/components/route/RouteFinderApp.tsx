@@ -25,6 +25,8 @@ import { savePlannedRoute } from "@/lib/run/storage";
 import { toGpx } from "@/lib/run/tracker";
 import { downloadBlob } from "@/lib/render/png";
 import { Icon } from "@/components/Icon";
+import { useT } from "@/lib/i18n/I18n";
+import { localeTag, tr } from "@/lib/i18n/client";
 
 const ROUTE_COLOR = "#0EA5E9";
 /** 경사 색: 오르막·평지·내리막 (평지는 원래 코스 색) */
@@ -43,6 +45,7 @@ type Phase =
 const TRIAL_MS = 4600;
 
 export function RouteFinderApp() {
+  const t = useT();
   const router = useRouter();
   const mapEl = useRef<HTMLDivElement>(null);
   const { lm, basemapOk, setBasemapOk } = useLeafletMap(mapEl);
@@ -156,7 +159,7 @@ export function RouteFinderApp() {
         const at: [number, number] = [p.coords.latitude, p.coords.longitude];
         // GPS·Wi-Fi 없이 IP로 추정한 위치는 수십~수백 km 틀릴 수 있다 (PC에서 흔함). 그런 값으로는 지도를 옮기지 않는다.
         if (!(p.coords.accuracy <= MAX_LOCATE_ACCURACY)) {
-          if (!auto) setPhase({ kind: "error", message: `현재 위치가 정확하지 않아요 (오차 약 ${Math.round(p.coords.accuracy / 1000)}km). 지도를 직접 움직여 찾을 영역을 맞춰 주세요.` });
+          if (!auto) setPhase({ kind: "error", message: tr("현재 위치가 정확하지 않아요 (오차 약 {n}km). 지도를 직접 움직여 찾을 영역을 맞춰 주세요.", { n: Math.round(p.coords.accuracy / 1000) }) });
           return;
         }
         if (!(auto && userTookOver.current)) lm.map.setView(at, 15);
@@ -167,7 +170,7 @@ export function RouteFinderApp() {
         ]).addTo(lm.map);
       },
       () => {
-        if (!auto) setPhase({ kind: "error", message: "현재 위치를 확인하지 못했어요. 지도를 직접 움직여 찾을 영역을 맞춰 주세요." });
+        if (!auto) setPhase({ kind: "error", message: tr("현재 위치를 확인하지 못했어요. 지도를 직접 움직여 찾을 영역을 맞춰 주세요.") });
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 },
     );
@@ -246,7 +249,7 @@ export function RouteFinderApp() {
         for (const o of active.outlines ?? [active.outline])
           lm.L.polyline(o, { ...round, color: "#2B2F38", weight: 2.5, dashArray: "1 8", opacity: 0.7, interactive: false }).addTo(g);
         lm.L.circleMarker(active.latlngs[0], { radius: 10, color: "#fff", weight: 3, fillColor: "#12B76A", fillOpacity: 1 })
-          .bindTooltip("출발·도착", { permanent: false })
+          .bindTooltip(tr("출발·도착"), { permanent: false })
           .addTo(g);
       }
     },
@@ -306,16 +309,16 @@ export function RouteFinderApp() {
       : searchBounds();
     const size = boundsSizeMeters(b);
     if (!running && area === "screen" && (size.w > MAX_SIDE || size.h > MAX_SIDE)) {
-      setPhase({ kind: "error", message: `지도를 조금 더 확대해 주세요. 한 번에 찾을 수 있는 영역은 ${MAX_SIDE / 1000}km × ${MAX_SIDE / 1000}km 이하예요.` });
+      setPhase({ kind: "error", message: t("지도를 조금 더 확대해 주세요. 한 번에 찾을 수 있는 영역은 {km}km × {km}km 이하예요.", { km: MAX_SIDE / 1000 }) });
       return;
     }
     if (size.w < MIN_SIDE || size.h < MIN_SIDE) {
-      setPhase({ kind: "error", message: "영역이 너무 좁아요. 지도를 조금 축소해 주세요." });
+      setPhase({ kind: "error", message: t("영역이 너무 좁아요. 지도를 조금 축소해 주세요.") });
       return;
     }
     let bbox: BBox = { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
     if (!running && shape === "custom" && !custom) {
-      setPhase({ kind: "error", message: "찾고 싶은 그림을 먼저 그려 주세요." });
+      setPhase({ kind: "error", message: t("찾고 싶은 그림을 먼저 그려 주세요.") });
       return;
     }
     const discover = !running && shape === "auto";
@@ -354,12 +357,12 @@ export function RouteFinderApp() {
         setPhase({
           kind: "error",
           message: String((e as Error)?.message) === "road_data_busy"
-            ? "길 데이터 서버가 붐벼요. 잠시 뒤 다시 시도해 주세요."
+            ? t("길 데이터 서버가 붐벼요. 잠시 뒤 다시 시도해 주세요.")
             : String((e as Error)?.message) === "road_data_unavailable"
-            ? "길 데이터를 받지 못했어요. 잠시 뒤 다시 시도해 주세요."
+            ? t("길 데이터를 받지 못했어요. 잠시 뒤 다시 시도해 주세요.")
             : String((e as Error)?.message) === "road_area_too_large"
-              ? "길이 많은 지역이에요. 검색 범위를 줄여 주세요."
-              : "지도 길 데이터를 받지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+              ? t("길이 많은 지역이에요. 검색 범위를 줄여 주세요.")
+              : t("지도 길 데이터를 받지 못했어요. 연결을 확인하고 다시 시도해 주세요."),
         });
         return;
       }
@@ -438,7 +441,7 @@ export function RouteFinderApp() {
         run.parts[current] = m.part;
         run.fractions[current] = 1;
         if (run.parts.every(Boolean)) {
-          setPhase({ kind: "searching", fraction: 0.99, label: "결과 모으는 중" });
+          setPhase({ kind: "searching", fraction: 0.99, label: t("결과 모으는 중") });
           w.postMessage({ type: "merge", reqId: id, base: { ...req, texts: null }, initial: run.initial, parts: run.parts as ImprovedPart[] } satisfies MergeRequest);
         }
         return true;
@@ -513,7 +516,7 @@ export function RouteFinderApp() {
   useEffect(() => {
     if (!lm || !running || !start) return;
     const marker = lm.L.circleMarker(start, { radius: 9, color: "#fff", weight: 3, fillColor: "#7C3AED", fillOpacity: 1, interactive: false })
-      .bindTooltip("출발점", { permanent: true, direction: "top", offset: [0, -10] })
+      .bindTooltip(tr("출발점"), { permanent: true, direction: "top", offset: [0, -10] })
       .addTo(lm.map);
     return () => void marker.remove();
   }, [lm, running, start]);
@@ -632,7 +635,7 @@ export function RouteFinderApp() {
   useEffect(() => () => trialStop.current?.(), []);
 
   function exportGpx(c: RouteCandidate) {
-    const gpx = toGpx(`Yorun ${c.shapeName} 코스`, [c.latlngs.map(([lat, lon]) => ({ lat, lon }))]);
+    const gpx = toGpx(t("Yorun {shapeName} 코스", { shapeName: t(c.shapeName) }), [c.latlngs.map(([lat, lon]) => ({ lat, lon }))]);
     downloadBlob(new Blob([gpx], { type: "application/gpx+xml" }), `yorun-${c.shapeId}-course.gpx`);
   }
 
@@ -691,9 +694,9 @@ export function RouteFinderApp() {
     <main className="finder">
       <div className="finder-layout">
         <div className="finder-map">
-          <div ref={mapEl} className="map" role="application" aria-label="지도. 움직이거나 확대해 코스를 찾을 영역을 맞춰 주세요." />
+          <div ref={mapEl} className="map" role="application" aria-label={t("지도. 움직이거나 확대해 코스를 찾을 영역을 맞춰 주세요.")} />
           <div className="map-tl" ref={mapTop}>
-            <Link href="/running" className="map-fab" aria-label="달리기 화면으로 돌아가기" title="달리기 화면으로 돌아가기">
+            <Link href="/running" className="map-fab" aria-label={t("달리기 화면으로 돌아가기")} title={t("달리기 화면으로 돌아가기")}>
               <Icon name="back" size={22} />
             </Link>
             <PlaceSearch
@@ -711,14 +714,14 @@ export function RouteFinderApp() {
             />
           </div>
           <div className="map-fabs">
-            <button type="button" className="map-fab" onClick={() => locate(false)} aria-label="내 위치로 이동" title="내 위치로 이동">
+            <button type="button" className="map-fab" onClick={() => locate(false)} aria-label={t("내 위치로 이동")} title={t("내 위치로 이동")}>
               <Icon name="locate" size={22} />
             </button>
             <button
               type="button"
               className="map-fab"
-              aria-label={basemap === "simple" ? "기본 지도로 바꾸기" : "단순 지도로 바꾸기"}
-              title={basemap === "simple" ? "기본 지도로 보기" : "단순 지도로 보기"}
+              aria-label={basemap === "simple" ? t("기본 지도로 바꾸기") : t("단순 지도로 바꾸기")}
+              title={basemap === "simple" ? t("기본 지도로 보기") : t("단순 지도로 보기")}
               onClick={() => setBasemapState((b) => (b === "simple" ? "standard" : "simple"))}
             >
               <Icon name="layers" size={22} />
@@ -728,8 +731,8 @@ export function RouteFinderApp() {
                 type="button"
                 className="map-fab"
                 aria-pressed={slopeOn}
-                aria-label={slopeOn ? "코스 경사 색 끄기" : "코스를 경사로 색칠하기"}
-                title={slopeOn ? "경사 색 끄기" : "경사 색 보기"}
+                aria-label={slopeOn ? t("코스 경사 색 끄기") : t("코스를 경사로 색칠하기")}
+                title={slopeOn ? t("경사 색 끄기") : t("경사 색 보기")}
                 onClick={() => setSlopeOn((v) => !v)}
               >
                 <Icon name="mountain" size={22} />
@@ -739,85 +742,86 @@ export function RouteFinderApp() {
           <div className="map-badges">
             {slopeOn && phase.kind === "done" && selected && (
               <span className="badge map-glass slope-legend" role="status">
-                {selectedProfile === "loading" ? "고도 받는 중…" : selectedProfile === "error" ? "고도를 받지 못했어요" : (
+                {selectedProfile === "loading" ? t("고도 받는 중…") : selectedProfile === "error" ? t("고도를 받지 못했어요") : (
                   <>
-                    <i style={{ background: SLOPE_COLOR.up }} />오르막 {SLOPE_THRESHOLD}%↑<i style={{ background: SLOPE_COLOR.flat }} />평지<i style={{ background: SLOPE_COLOR.down }} />내리막
+                    <i style={{ background: SLOPE_COLOR.up }} />{t("오르막 {SLOPE_THRESHOLD}%↑", { SLOPE_THRESHOLD })}<i style={{ background: SLOPE_COLOR.flat }} />{t("평지")}<i style={{ background: SLOPE_COLOR.down }} />{t("내리막")}
                   </>
                 )}
               </span>
             )}
-            {basemapOk === false && <span className="badge badge-failed map-glass">바탕 지도 없음 · 코스 찾기는 돼요</span>}
+            {basemapOk === false && <span className="badge badge-failed map-glass">{t("바탕 지도 없음 · 코스 찾기는 돼요")}</span>}
             {areaInfo && (
               <span className={`badge map-glass ${tooBig ? "badge-failed" : ""} ${phase.kind === "done" && !tooBig ? "visually-hidden" : ""}`}>
-                화면 영역 {(areaInfo.w / 1000).toFixed(1)}×{(areaInfo.h / 1000).toFixed(1)}km{tooBig ? " · 확대 필요" : ""}
+                {t("화면 영역 {w}×{h}km", { w: (areaInfo.w / 1000).toFixed(1), h: (areaInfo.h / 1000).toFixed(1) })}{tooBig ? " " + t("· 확대 필요") : ""}
               </span>
             )}
           </div>
         </div>
 
-        <aside className={`finder-side ${sheetFull ? "sheet-full" : ""} ${phase.kind === "done" ? "has-results" : ""}`} aria-label="코스 찾기 설정과 결과">
-          <button type="button" className="sheet-handle" aria-label={sheetFull ? "시트 접기" : "시트 펼치기"} aria-expanded={sheetFull} onClick={() => setSheetFull((v) => !v)} />
+        <aside className={`finder-side ${sheetFull ? "sheet-full" : ""} ${phase.kind === "done" ? "has-results" : ""}`} aria-label={t("코스 찾기 설정과 결과")}>
+          <button type="button" className="sheet-handle" aria-label={sheetFull ? t("시트 접기") : t("시트 펼치기")} aria-expanded={sheetFull} onClick={() => setSheetFull((v) => !v)} />
           <div className="sheet-scroll" ref={sheetScroll}>
             {phase.kind === "error" && (
               <p className="banner banner-error" role="alert" style={{ margin: "0 0 16px" }}>
                 <Icon name="warn" size={18} />
-                {phase.message}
+                {t(phase.message)}
               </p>
             )}
 
             {trial && (
-              <section className="trial-panel" aria-label="체험 완주">
+              <section className="trial-panel" aria-label={t("체험 완주")}>
                 {trial.record ? (
                   <>
-                    <h2>체험 완주!</h2>
-                    <p role="status">{trial.record.name} 코스를 미리 달려 봤어요. 실제 달리기 기록에는 넣지 않아요.</p>
+                    <h2>{t("체험 완주!")}</h2>
+                    <p role="status">{t("{name} 코스를 미리 달려 봤어요. 실제 달리기 기록에는 넣지 않아요.", { name: t(trial.record.name) })}</p>
                     <dl className="trial-facts">
-                      <div><dt>거리</dt><dd>{(trial.record.meters / 1000).toFixed(2)}km</dd></div>
-                      <div><dt>페이스</dt><dd>{formatPace(trial.record.paceSecPerKm)}</dd></div>
-                      <div><dt>기록</dt><dd>{formatDuration((trial.record.meters / 1000) * trial.record.paceSecPerKm)}</dd></div>
+                      <div><dt>{t("거리")}</dt><dd>{(trial.record.meters / 1000).toFixed(2)}km</dd></div>
+                      <div><dt>{t("페이스")}</dt><dd>{formatPace(trial.record.paceSecPerKm)}</dd></div>
+                      <div><dt>{t("기록")}</dt><dd>{formatDuration((trial.record.meters / 1000) * trial.record.paceSecPerKm)}</dd></div>
                     </dl>
-                    <Link href="/room" className="btn btn-primary btn-lg wide">작품방으로 가기</Link>
-                    <button type="button" className="btn btn-secondary wide" onClick={() => setTrial(null)}>다른 코스 보기</button>
+                    <Link href="/room" className="btn btn-primary btn-lg wide">{t("작품방으로 가기")}</Link>
+                    <button type="button" className="btn btn-secondary wide" onClick={() => setTrial(null)}>{t("다른 코스 보기")}</button>
                   </>
                 ) : (
                   <>
-                    <h2>체험 완주 중</h2>
-                    <div className="trial-bar" role="progressbar" aria-label="체험 완주 진행률" aria-valuemin={0} aria-valuemax={100} aria-valuenow={trial.pct}><i style={{ transform: `scaleX(${trial.pct / 100})` }} /></div>
+                    <h2>{t("체험 완주 중")}</h2>
+                    <div className="trial-bar" role="progressbar" aria-label={t("체험 완주 진행률")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={trial.pct}><i style={{ transform: `scaleX(${trial.pct / 100})` }} /></div>
                   </>
                 )}
               </section>
             )}
 
             {phase.kind === "done" && view === "results" && !trial && (
-              <section className="sheet-section" aria-label="찾은 코스">
+              <section className="sheet-section" aria-label={t("찾은 코스")}>
                 <div className="sheet-head">
                   <h2>
-                    찾은 코스 {visible.length}개
+                    {t("찾은 코스 {count}개", { count: visible.length })}
                     {visible.length > 1 && (
                       <span className="cands-pos">
-                        {" "}· {Math.max(0, visible.findIndex((c) => c.id === selected)) + 1}/{visible.length} 옆으로 넘겨 보기
+                        {t("· {n}/{count} 옆으로 넘겨 보기", { n: Math.max(0, visible.findIndex((c) => c.id === selected)) + 1, count: visible.length })}
                       </span>
                     )}
                   </h2>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={goSettings}>
-                    조건 바꾸기
+                    {t("조건 바꾸기")}
                   </button>
                 </div>
                 {visible.length === 0 && phase.candidates.length > 0 && (
                   <p className="empty">
                     {phase.candidates[0].shapeId === "run"
-                      ? `오르막 ${maxAscent}m 이하인 코스가 없어요. 조건에서 오르막 기준을 늘리면 숨긴 ${phase.candidates.length}개를 볼 수 있어요.`
-                      : `유사도 ${minSimilarity} 이상인 코스가 없어요. 조건에서 최소 유사도를 낮추면 숨긴 ${phase.candidates.length}개를 볼 수 있어요.`}
+                      ? t("오르막 {maxAscent}m 이하인 코스가 없어요. 조건에서 오르막 기준을 늘리면 숨긴 {count}개를 볼 수 있어요.", { maxAscent, count: phase.candidates.length })
+                      : t("유사도 {minSimilarity} 이상인 코스가 없어요. 조건에서 최소 유사도를 낮추면 숨긴 {count}개를 볼 수 있어요.", { minSimilarity, count: phase.candidates.length })}
                   </p>
                 )}
                 {phase.candidates.length === 0 && (
                   <>
                     <p className="empty">
-                      이 영역·거리 조건에서는 그림이 잘 나오는 연결 코스를 찾지 못했어요.{" "}
-                      {phase.discover ? "하트·별처럼 정해진 그림을 고르면 같은 지도에서도 코스가 나올 수 있어요." : "지도를 옮기거나 거리 범위·그림·길 단순화를 바꿔 보세요."} (끊긴 곳을 가짜 선으로 잇지 않아요.)
+                      {t("이 영역·거리 조건에서는 그림이 잘 나오는 연결 코스를 찾지 못했어요.")}{" "}
+                      {phase.discover ? t("하트·별처럼 정해진 그림을 고르면 같은 지도에서도 코스가 나올 수 있어요.") : t("지도를 옮기거나 거리 범위·그림·길 단순화를 바꿔 보세요.")}{" "}
+                      {t("(끊긴 곳을 가짜 선으로 잇지 않아요.)")}
                     </p>
                     <button type="button" className="btn btn-secondary wide" onClick={goSettings}>
-                      다른 그림 고르기
+                      {t("다른 그림 고르기")}
                     </button>
                   </>
                 )}
@@ -831,30 +835,29 @@ export function RouteFinderApp() {
                       setSheetFull(true);
                     }}
                   >
-                    <span>코스 자세히</span>
-                    <small>길 정보·고도</small>
+                    <span>{t("코스 자세히")}</span>
+                    <small>{t("길 정보·고도")}</small>
                     <Icon name="chevronRight" size={18} />
                   </button>
                 )}
                 {visible.length > 0 && visible[0].shapeId !== "run" && !visible[0].semanticExplanation && !visible[0].doodle && visible[0].similarity < 65 && (
-                  <p className="hint">그림이 또렷하지 않다면: 거리를 늘리면 그림이 커져 길 간격에 덜 뭉개지고, 바둑판처럼 반듯한 길이 많은 동네일수록 잘 나와요.</p>
+                  <p className="hint">{t("그림이 또렷하지 않다면: 거리를 늘리면 그림이 커져 길 간격에 덜 뭉개지고, 바둑판처럼 반듯한 길이 많은 동네일수록 잘 나와요.")}</p>
                 )}
                 <p className="hint">
-                  저장된 한국 지도 데이터 기준 {phase.dataTimestamp ? new Date(phase.dataTimestamp).toLocaleString("ko-KR") : "시각 미확인"} · OpenStreetMap. 실제 통행 가능 여부, 공사·임시 통제, 보도 유무, 야간 조명은 확인하지
-                  않았어요. 현장 안전을 먼저 확인해 주세요.
-                  {phase.partial && " 시간 제한으로 일부 조합만 탐색했어요."}
-                  {phase.doodleError && " 모양 인식을 사용할 수 없어 도형과 닮은 코스만 보여 줘요."}
-                  {phase.naming && " 코스는 먼저 보여 드리고, 어떤 모양처럼 보이는지 더 살펴보고 있어요."}
-                  {phase.discover && !phase.naming && phase.interpretationMode === "server" && " AI가 위치 정보를 제외한 선 그림을 보고 이름과 참고 그림을 함께 만든 실험 추천이에요. 선 그림은 외부 AI 서버에서 처리해요."}
-                  {phase.referenceError && " 참고 그림 생성을 사용할 수 없어 기존 모양 인식으로 살펴봤어요."}
-                  {phase.discover && !phase.naming && !phase.doodleError && phase.interpretationMode === "clip" && " '처럼 보이는 코스'는 CLIP이 해석한 실험 추천이에요. 위치를 제외한 외곽선만 앱 서버에서 처리해요."}
+                  {t("저장된 한국 지도 데이터 기준 {date} · OpenStreetMap. 실제 통행 가능 여부, 공사·임시 통제, 보도 유무, 야간 조명은 확인하지 않았어요. 현장 안전을 먼저 확인해 주세요.", { date: phase.dataTimestamp ? new Date(phase.dataTimestamp).toLocaleString(localeTag()) : t("시각 미확인") })}
+                  {phase.partial && (" " + t("시간 제한으로 일부 조합만 탐색했어요."))}
+                  {phase.doodleError && (" " + t("모양 인식을 사용할 수 없어 도형과 닮은 코스만 보여 줘요."))}
+                  {phase.naming && (" " + t("코스는 먼저 보여 드리고, 어떤 모양처럼 보이는지 더 살펴보고 있어요."))}
+                  {phase.discover && !phase.naming && phase.interpretationMode === "server" && (" " + t("AI가 위치 정보를 제외한 선 그림을 보고 이름과 참고 그림을 함께 만든 실험 추천이에요. 선 그림은 외부 AI 서버에서 처리해요."))}
+                  {phase.referenceError && (" " + t("참고 그림 생성을 사용할 수 없어 기존 모양 인식으로 살펴봤어요."))}
+                  {phase.discover && !phase.naming && !phase.doodleError && phase.interpretationMode === "clip" && (" " + t("'처럼 보이는 코스'는 CLIP이 해석한 실험 추천이에요. 위치를 제외한 외곽선만 앱 서버에서 처리해요."))}
                 </p>
                 {sel && <CourseActions onRun={() => runThis(sel, phase.dataTimestamp)} onExport={() => exportGpx(sel)} onTrial={() => startTrial(sel)} />}
               </section>
             )}
 
             {phase.kind === "done" && view === "detail" && sel && !trial && (
-              <section className="sheet-section" aria-label="고른 코스 자세히">
+              <section className="sheet-section" aria-label={t("고른 코스 자세히")}>
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm sheet-back"
@@ -864,7 +867,7 @@ export function RouteFinderApp() {
                   }}
                 >
                   <Icon name="back" size={18} />
-                  찾은 코스 {visible.length}개
+                  {t("찾은 코스 {count}개", { count: visible.length })}
                 </button>
                 <SelectedCourse c={sel} elev={elev[sel.id]} onRun={() => runThis(sel, phase.dataTimestamp)} onExport={() => exportGpx(sel)} onTrial={() => startTrial(sel)} />
               </section>
@@ -882,7 +885,7 @@ export function RouteFinderApp() {
                   }}
                 >
                   <Icon name="back" size={18} />
-                  찾은 코스 {visible.length}개
+                  {t("찾은 코스 {count}개", { count: visible.length })}
                 </button>
               )}
               {settingsPanel}

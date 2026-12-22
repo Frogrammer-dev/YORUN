@@ -15,12 +15,13 @@ import { downloadBlob } from "@/lib/render/png";
 import { Icon, PathThumb, latlngToXY, type IconName } from "@/components/Icon";
 import { feedShape } from "@/lib/art/feedShape";
 import { linkRunArtwork, awardRun, removeRunLog, saveRunLog, loadActiveRun, loadPlannedRoute, loadWallet, plannedRouteBadge, recoverRecord, saveActiveRun, type PlannedRoute } from "@/lib/run/storage";
-import { CAP_PHRASE, OFF_ROUTE_PHRASE, kmPhrase, pointsPhrase } from "@/lib/run/spoken";
+import { capPhrase, offRoutePhrase, kmPhrase, pointsPhrase } from "@/lib/run/spoken";
 import { selectVoice, selectedVoice, stopVoice, type RunVoice, loadVoicePref, primeVoice, saveVoicePref, speak, voiceSupported } from "@/lib/run/voice";
 import { DAILY_POINT_CAP, POINTS_PER_CHECKPOINT, SHOW_POINTS, cappedPoints, collectedCount, emptyRewards, isMissed, placeCheckpoints, stepRewards, type RewardState } from "@/lib/run/rewards";
 import {
   RouteTracker,
   TURN_LABEL,
+  turnPhrase,
   addFix,
   elapsedMs,
   emptyRecord,
@@ -35,12 +36,16 @@ import {
 
 import { nativeRecorder, nativeRequest } from "@/lib/run/nativeRecorder";
 import type { Fix } from "@/lib/run/tracker";
+import { useLocale, useT } from "@/lib/i18n/I18n";
+import { localeTag, tr } from "@/lib/i18n/client";
 
 type Status = "ready" | "running" | "paused" | "finished";
 
 const OFF_ROUTE_M = 40;
 
 export function RunApp() {
+  const tl = useT();
+  const locale = useLocale();
   const router = useRouter();
   const mapEl = useRef<HTMLDivElement>(null);
   // 회색 단순 지도: 분홍 코스가 햇빛 아래에서도 바로 보이게
@@ -151,7 +156,7 @@ export function RunApp() {
         L.polyline(mv, { ...round, color: "#646B78", weight: 4, dashArray: "2 9", opacity: 1, interactive: false }).addTo(g);
       }
       guideLine = L.polyline(route.outlines ?? route.outline, { ...round, color: "#2B2F38", weight: 2.5, dashArray: "1 8", opacity: 0, interactive: false }).addTo(g);
-      L.circleMarker(route.latlngs[0], { radius: 12, color: "#fff", weight: 3, fillColor: "#12B76A", fillOpacity: 1, pane: startPane }).bindTooltip("출발·도착").addTo(g);
+      L.circleMarker(route.latlngs[0], { radius: 12, color: "#fff", weight: 3, fillColor: "#12B76A", fillOpacity: 1, pane: startPane }).bindTooltip(tr("출발·도착")).addTo(g);
       map.invalidateSize({ pan: false });
       map.fitBounds(L.latLngBounds(route.latlngs), { paddingTopLeft: [24, 80], paddingBottomRight: [68, 48], animate: false });
     }
@@ -171,7 +176,7 @@ export function RunApp() {
     if (!lm || !SHOW_POINTS) return;
     const g = lm.L.layerGroup().addTo(lm.map);
     cpMarkers.current = checkpoints.map((c, i) =>
-      lm.L.circleMarker([c.lat, c.lon], { radius: 4, color: "#fff", weight: 1.5, fillColor: "#F59E0B", fillOpacity: 1 }).bindTooltip(`${(i + 1) * POINTS_PER_CHECKPOINT}m 지점 · ${POINTS_PER_CHECKPOINT}P`).addTo(g),
+      lm.L.circleMarker([c.lat, c.lon], { radius: 4, color: "#fff", weight: 1.5, fillColor: "#F59E0B", fillOpacity: 1 }).bindTooltip(tr("{n}m 지점 · {POINTS_PER_CHECKPOINT}P", { n: (i + 1) * POINTS_PER_CHECKPOINT, POINTS_PER_CHECKPOINT })).addTo(g),
     );
     return () => {
       g.remove();
@@ -221,8 +226,10 @@ export function RunApp() {
       nativeCursor.current = point.time;
     }
     const h = result.health;
-    const state = result.error || (!result.service ? "위치 수집 중단" : h?.state !== "정상" ? h?.state : Date.now() - (h?.received ?? 0) > 60000 ? "GPS 수신 지연" : "GPS 정상");
-    setNativeHealth([state, (h?.count ?? 0) + "점 저장", "마지막 수신 " + (h?.received ? new Date(h.received).toLocaleTimeString() : "대기"), "마지막 저장 " + (h?.saved ? new Date(h.saved).toLocaleTimeString() : "대기")].join(" · "));
+    const state = result.error || (!result.service ? tr("위치 수집 중단") : h?.state !== "정상" ? h?.state : Date.now() - (h?.received ?? 0) > 60000 ? tr("GPS 수신 지연") : tr("GPS 정상"));
+    setNativeHealth([state, tr("{count}점 저장", { count: h?.count ?? 0 }),
+      tr("마지막 수신 {time}", { time: h?.received ? new Date(h.received).toLocaleTimeString(localeTag()) : tr("대기") }),
+      tr("마지막 저장 {time}", { time: h?.saved ? new Date(h.saved).toLocaleTimeString(localeTag()) : tr("대기") })].join(" · "));
   }, [receiveFix]);
   useEffect(() => {
     const id = recordRef.current.startedAt;
@@ -425,7 +432,7 @@ export function RunApp() {
     saveVoicePref(on);
     if (on) {
       primeVoice();
-      speak("음성 안내를 켰어요");
+      speak(tl("음성 안내를 켰어요"));
     } else stopVoice();
   }
 
@@ -435,7 +442,7 @@ export function RunApp() {
     try {
       const d = new Date(record.startedAt ?? Date.now());
       const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const { view } = buildArtwork(track, { title: shapeName ? `${shapeName} 러닝` : "나의 러닝 그림", recordedDate: date });
+      const { view } = buildArtwork(track, { title: shapeName ? tl("{shapeName} 러닝", { shapeName: tl(shapeName) }) : tl("나의 러닝 그림"), recordedDate: date });
       // 작품 아래 흐린 도로망: 뒤에서 받아 이 기기에만 보관한다. 못 받으면 지도 없이 그대로.
       attachRoadMap(view.id, track.segments);
       setPendingArtwork(view);
@@ -448,7 +455,7 @@ export function RunApp() {
   }
 
   function exportRecord() {
-    const gpx = toGpx(shapeName ? `Yorun ${shapeName} 러닝 기록` : "Yorun 러닝 기록", record.segments);
+    const gpx = toGpx(shapeName ? tl("Yorun {shapeName} 러닝 기록", { shapeName: tl(shapeName) }) : tl("Yorun 러닝 기록"), record.segments);
     downloadBlob(new Blob([gpx], { type: "application/gpx+xml" }), "yorun-run.gpx");
   }
 
@@ -478,7 +485,7 @@ export function RunApp() {
 
   useEffect(() => {
     const km = Math.floor(record.distanceMeters / 1000);
-    if (status === "running" && km > lastKm.current) announce(setSayPolite, `${km}킬로미터, ${spokenDuration(elapsed)}`, "polite", kmPhrase(km));
+    if (status === "running" && km > lastKm.current) announce(setSayPolite, tr("{km}킬로미터, {spokenDuration}", { km, spokenDuration: spokenDuration(elapsed) }), "polite", kmPhrase(km));
     lastKm.current = km;
   }, [record.distanceMeters, status, elapsed, announce]);
 
@@ -493,9 +500,9 @@ export function RunApp() {
     if (!SHOW_POINTS || status !== "running" || collected <= prev) return;
     const gained = livePoints - cappedPoints(prev, todayPoints);
     navigator.vibrate?.(80);
-    const text = gained > 0 ? `+${gained}P` : "오늘 적립 완료";
+    const text = gained > 0 ? `+${gained}P` : tr("오늘 적립 완료");
     setToast({ text, key: collected });
-    announce(setSayPolite, gained > 0 ? `${gained}포인트 획득, 이번 달리기 ${livePoints}포인트` : `오늘 적립 한도 ${DAILY_POINT_CAP}포인트를 채웠어요`, "polite", gained > 0 ? pointsPhrase(gained) : CAP_PHRASE);
+    announce(setSayPolite, gained > 0 ? tr("{gained}포인트 획득, 이번 달리기 {livePoints}포인트", { gained, livePoints }) : tr("오늘 적립 한도 {DAILY_POINT_CAP}포인트를 채웠어요", { DAILY_POINT_CAP }), "polite", gained > 0 ? pointsPhrase(gained) : capPhrase());
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(null), 1600);
   }, [collected, livePoints, todayPoints, status, announce]);
@@ -505,10 +512,10 @@ export function RunApp() {
     const prev = lastStatus.current;
     lastStatus.current = status;
     if (prev === status) return;
-    if (status === "paused") announce(setSayPolite, "일시정지했어요", "polite");
-    else if (status === "running" && prev === "paused") announce(setSayPolite, "다시 시작했어요", "polite");
-    else if (status === "running") announce(setSayPolite, "달리기를 시작했어요", "polite");
-    else if (status === "finished" && prev !== "ready") announce(setSayPolite, "달리기를 마쳤어요", "polite");
+    if (status === "paused") announce(setSayPolite, tr("일시정지했어요"), "polite");
+    else if (status === "running" && prev === "paused") announce(setSayPolite, tr("다시 시작했어요"), "polite");
+    else if (status === "running") announce(setSayPolite, tr("달리기를 시작했어요"), "polite");
+    else if (status === "finished" && prev !== "ready") announce(setSayPolite, tr("달리기를 마쳤어요"), "polite");
   }, [status, announce]);
 
   useEffect(() => {
@@ -519,30 +526,30 @@ export function RunApp() {
     if (!stage) return;
     const prev = lastTurn.current;
     if (!prev || prev.key !== key || stage > prev.stage) {
-      const direction = t.dir === "uturn" ? "돌아서 주세요" : TURN_LABEL[t.dir] + "이에요";
+      const direction = turnPhrase(t.dir);
       const distance = Math.max(10, Math.round(t.inMeters / 10) * 10);
-      announce(setSayAlert, stage === 2 ? `잠시 후 ${direction}.` : `약 ${distance}미터 후 ${direction}.`, nativeRecorder() ? undefined : "urgent");
+      announce(setSayAlert, stage === 2 ? tr("잠시 후 {direction}.", { direction }) : tr("약 {distance}미터 후 {direction}.", { distance, direction }), nativeRecorder() ? undefined : "urgent");
       lastTurn.current = { key, stage };
     }
   }, [guide, status, offRoute, announce]);
 
   useEffect(() => {
-    if (offRoute && !wasOff.current) announce(setSayAlert, `코스에서 ${Math.round(guide?.offRouteMeters ?? 0)}미터 벗어났어요. 코스 쪽으로 돌아가 주세요.`, "urgent", OFF_ROUTE_PHRASE);
-    else if (!offRoute && wasOff.current && status === "running") announce(setSayAlert, "코스로 돌아왔어요", "urgent");
+    if (offRoute && !wasOff.current) announce(setSayAlert, tr("코스에서 {n}미터 벗어났어요. 코스 쪽으로 돌아가 주세요.", { n: Math.round(guide?.offRouteMeters ?? 0) }), "urgent", offRoutePhrase());
+    else if (!offRoute && wasOff.current && status === "running") announce(setSayAlert, tr("코스로 돌아왔어요"), "urgent");
     wasOff.current = offRoute;
   }, [offRoute, guide, status, announce]);
 
   useEffect(() => {
     if (lastGps.current === gpsState) return;
     lastGps.current = gpsState;
-    if (gpsState === "ok") announce(setSayPolite, "GPS 신호가 양호해요");
-    else if (gpsState === "weak") announce(setSayPolite, "GPS 신호가 약해요");
+    if (gpsState === "ok") announce(setSayPolite, tr("GPS 신호가 양호해요"));
+    else if (gpsState === "weak") announce(setSayPolite, tr("GPS 신호가 약해요"));
   }, [gpsState, announce]);
 
-  if (!loaded) return <main className="run-page"><p role="status" style={{ padding: 24 }}>불러오는 중…</p></main>;
+  if (!loaded) return <main className="run-page"><p role="status" style={{ padding: 24 }}>{tl("불러오는 중…")}</p></main>;
 
   const gpsLabel =
-    gpsState === "ok" ? `GPS 양호 ±${Math.round(pos!.accuracy)}m` : gpsState === "weak" ? "GPS 약함" : gpsState === "denied" ? "GPS 권한 없음" : gpsState === "unsupported" ? "GPS 지원 안 됨" : "GPS 찾는 중";
+    gpsState === "ok" ? tl("GPS 양호 ±{n}m", { n: Math.round(pos!.accuracy) }) : gpsState === "weak" ? tl("GPS 약함") : gpsState === "denied" ? tl("GPS 권한 없음") : gpsState === "unsupported" ? tl("GPS 지원 안 됨") : tl("GPS 찾는 중");
   const gpsTone = gpsState === "ok" ? "ok" : gpsState === "waiting" ? "" : gpsState === "weak" ? "weak" : "bad";
 
   // 지도 위 안내 카드: 오류 > 이탈 경고 > 방향 안내 (같은 자리에서 바뀌어 아래 요소가 밀리지 않게)
@@ -551,7 +558,7 @@ export function RunApp() {
     topCard = (
       <div className="turn-card alert-error" role="alert">
         <span className="turn-icon"><Icon name="warn" size={34} /></span>
-        <span className="turn-text"><span>위치 권한이 없어 기록할 수 없어요. 브라우저 설정에서 이 사이트의 위치 권한을 허용해 주세요.</span></span>
+        <span className="turn-text"><span>{tl("위치 권한이 없어 기록할 수 없어요. 브라우저 설정에서 이 사이트의 위치 권한을 허용해 주세요.")}</span></span>
       </div>
     );
   } else if (message) {
@@ -566,8 +573,8 @@ export function RunApp() {
       <div className="turn-card alert-warn">
         <span className="turn-icon"><Icon name="warn" size={36} /></span>
         <span className="turn-text">
-          <span>코스에서 {Math.round(guide!.offRouteMeters)}m 벗어났어요</span>
-          <small>파란 코스 쪽으로 돌아가 주세요</small>
+          <span>{tl("코스에서 {n}m 벗어났어요", { n: Math.round(guide!.offRouteMeters) })}</span>
+          <small>{tl("파란 코스 쪽으로 돌아가 주세요")}</small>
         </span>
       </div>
     );
@@ -579,14 +586,14 @@ export function RunApp() {
         <span className="turn-icon"><Icon name={icon} size={40} strokeWidth={2.4} /></span>
         <span className="turn-text">
           {guide.nearEnd ? (
-            <span>거의 다 왔어요! 출발점이 도착점이에요.</span>
+            <span>{tl("거의 다 왔어요! 출발점이 도착점이에요.")}</span>
           ) : t ? (
             <>
-              <strong>{Math.max(0, Math.round(t.inMeters / 10) * 10)}m</strong> <span>앞 {TURN_LABEL[t.dir]}</span>
+              <strong>{Math.max(0, Math.round(t.inMeters / 10) * 10)}m</strong> <span>{tl("앞 {n}", { n: tl(TURN_LABEL[t.dir]) })}</span>
             </>
           ) : (
             <>
-              <span>남은 거리</span> <strong>{(guide.remainingMeters / 1000).toFixed(2)}km</strong>
+              <span>{tl("남은 거리")}</span> <strong>{(guide.remainingMeters / 1000).toFixed(2)}km</strong>
             </>
           )}
         </span>
@@ -603,21 +610,21 @@ export function RunApp() {
         {sayAlert}
       </p>
       <div className="run-map">
-        <div ref={mapEl} className="map" role="application" aria-label="달리기 지도" />
+        <div ref={mapEl} className="map" role="application" aria-label={tl("달리기 지도")} />
         <div className="run-top">
           <div className="run-top-row">
             {!active && (
-              <Link href={route ? "/routes" : "/running"} className="map-fab" aria-label={route ? "코스 찾기로 돌아가기" : "달리기 화면으로 돌아가기"} title={route ? "코스 찾기로 돌아가기" : "달리기 화면으로 돌아가기"}>
+              <Link href={route ? "/routes" : "/running"} className="map-fab" aria-label={route ? tl("코스 찾기로 돌아가기") : tl("달리기 화면으로 돌아가기")} title={route ? tl("코스 찾기로 돌아가기") : tl("달리기 화면으로 돌아가기")}>
                 <Icon name="back" size={22} />
               </Link>
             )}
-            {loaded && status === "ready" && <label className="voice-pick map-glass">안내 목소리 <select aria-label="안내 목소리" value={runVoice} onChange={event => {
+            {loaded && status === "ready" && locale === "ko" && <label className="voice-pick map-glass">{tl("안내 목소리")} <select aria-label={tl("안내 목소리")} value={runVoice} onChange={event => {
               const choice = event.target.value === "male" ? "male" : "female";
               setRunVoice(choice);
               selectVoice(choice);
-            }}><option value="female">여성</option><option value="male">남성</option></select></label>}
+            }}><option value="female">{tl("여성")}</option><option value="male">{tl("남성")}</option></select></label>}
             {voiceSupported() && (
-              <button type="button" className="map-fab" aria-pressed={voiceOn} aria-label={voiceOn ? "음성 안내 끄기" : "음성 안내 켜기"} title={voiceOn ? "음성 안내 끄기" : "음성 안내 켜기"} onClick={toggleVoice}>
+              <button type="button" className="map-fab" aria-pressed={voiceOn} aria-label={voiceOn ? tl("음성 안내 끄기") : tl("음성 안내 켜기")} title={voiceOn ? tl("음성 안내 끄기") : tl("음성 안내 켜기")} onClick={toggleVoice}>
                 <Icon name={voiceOn ? "volume" : "volumeOff"} size={22} />
               </button>
             )}
@@ -627,7 +634,7 @@ export function RunApp() {
                 {gpsLabel}
               </span>
             )}
-            {basemapOk === false && <span className="badge badge-failed map-glass">바탕 지도를 불러오지 못했어요 · 안내·기록은 돼요</span>}
+            {basemapOk === false && <span className="badge badge-failed map-glass">{tl("바탕 지도를 불러오지 못했어요 · 안내·기록은 돼요")}</span>}
           </div>
           {!isWide && topCard}
         </div>
@@ -639,25 +646,25 @@ export function RunApp() {
         {!follow && status === "running" && (
           <button type="button" className="btn map-recenter" onClick={() => setFollow(true)}>
             <Icon name="locate" size={20} />
-            내 위치 따라가기
+            {tl("내 위치 따라가기")}
           </button>
         )}
       </div>
 
-      <section className="hud-sheet" aria-label="달리기 기록">
+      <section className="hud-sheet" aria-label={tl("달리기 기록")}>
         {isWide && topCard}
         {active ? (
           <>
             <div className="hud-hero">
               <div className="hud-hero-row">
-                <span className="hud-label">거리</span>
+                <span className="hud-label">{tl("거리")}</span>
                 <span className="hud-hero-side">
                   {SHOW_POINTS && (
-                    <span className="hud-points" data-stat="points" title={`오늘 ${(todayPoints + livePoints).toLocaleString()} / ${DAILY_POINT_CAP.toLocaleString()}P`}>
+                    <span className="hud-points" data-stat="points" title={tl("오늘 {n} / {DAILY_POINT_CAP}P", { n: (todayPoints + livePoints).toLocaleString(), DAILY_POINT_CAP: DAILY_POINT_CAP.toLocaleString() })}>
                       {livePoints.toLocaleString()}P
                     </span>
                   )}
-                  {status === "paused" && <span className="badge pause-badge">일시정지됨</span>}
+                  {status === "paused" && <span className="badge pause-badge">{tl("일시정지됨")}</span>}
                   {gpsState === "ok" && <span className="hud-gps">{gpsLabel}</span>}
                 </span>
               </div>
@@ -667,21 +674,21 @@ export function RunApp() {
               </div>
             </div>
             {route && (
-              <div className="hud-progress" role="progressbar" aria-label="코스 진행" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+              <div className="hud-progress" role="progressbar" aria-label={tl("코스 진행")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
                 <i style={{ width: `${pct}%` }} />
               </div>
             )}
             <div className="hud-grid">
               <div className="hud-stat">
-                <span className="hud-label">시간</span>
+                <span className="hud-label">{tl("시간")}</span>
                 <strong data-stat="time">{formatDuration(elapsed)}</strong>
               </div>
               <div className="hud-stat">
-                <span className="hud-label">평균 페이스</span>
+                <span className="hud-label">{tl("평균 페이스")}</span>
                 <strong data-stat="pace">{formatPace(elapsed, record.distanceMeters)}</strong>
               </div>
               <div className="hud-stat">
-                <span className="hud-label">{route ? "코스 진행" : "구간"}</span>
+                <span className="hud-label">{route ? tl("코스 진행") : tl("구간")}</span>
                 <strong data-stat="progress">
                   {route ? (
                     <>
@@ -698,18 +705,18 @@ export function RunApp() {
               {status === "running" ? (
                 <button type="button" className="btn btn-run hold" onClick={doPause}>
                   <Icon name="pause" size={24} />
-                  일시정지
+                  {tl("일시정지")}
                 </button>
               ) : (
                 <button type="button" className="btn btn-run go" onClick={start}>
                   <Icon name="play" size={24} />
-                  다시 시작
+                  {tl("다시 시작")}
                 </button>
               )}
               <button
                 type="button"
                 className={`btn btn-run end ${endArmed ? "armed" : ""}`}
-                aria-label={endArmed ? "한 번 더 눌러 종료" : "종료"}
+                aria-label={endArmed ? tl("한 번 더 눌러 종료") : tl("종료")}
                 onClick={() => {
                   if (!endArmed) return setEndArmed(true);
                   setEndArmed(false);
@@ -717,7 +724,7 @@ export function RunApp() {
                 }}
               >
                 <Icon name="stop" size={22} />
-                {endArmed ? "한 번 더" : "종료"}
+                {endArmed ? tl("한 번 더") : tl("종료")}
               </button>
             </div>
           </>
@@ -729,22 +736,21 @@ export function RunApp() {
                   <PathThumb lines={[latlngToXY(route.latlngs)]} size={48} pad={4} width={3} stroke="#38BDF8" />
                 </span>
                 <div>
-                  <span className="hud-label">그림 코스</span>
-                  <h2>{route.shapeName}</h2>
+                  <span className="hud-label">{tl("그림 코스")}</span>
+                  <h2>{tl(route.shapeName)}</h2>
                   <p>
-                    {route.shapeName} 코스 · {(route.lengthMeters / 1000).toFixed(2)}km · {plannedRouteBadge(route)}
-                    {startDist !== null && ` · 출발점까지 ${startDist < 1000 ? `${Math.round(startDist)}m` : `${(startDist / 1000).toFixed(1)}km`}`}
+                    {tl("{shapeName} 코스 · {n}km", { shapeName: tl(route.shapeName), n: (route.lengthMeters / 1000).toFixed(2) })} · {plannedRouteBadge(route)}
+                    {startDist !== null && ` ${tl("· 출발점까지 {n}", { n: startDist < 1000 ? `${Math.round(startDist)}m` : `${(startDist / 1000).toFixed(1)}km` })}`}
                   </p>
                   {SHOW_POINTS && (
                     <p>
-                      포인트 객체 {checkpoints.length}개 · 최대 {(checkpoints.length * POINTS_PER_CHECKPOINT).toLocaleString()}P
-                      {todayPoints > 0 && ` · 오늘 적립 ${todayPoints.toLocaleString()} / ${DAILY_POINT_CAP.toLocaleString()}P`}
+                      {tl("포인트 객체 {count}개 · 최대 {n}P", { count: checkpoints.length, n: (checkpoints.length * POINTS_PER_CHECKPOINT).toLocaleString() })}
+                      {todayPoints > 0 && ` ${tl("· 오늘 적립 {todayPoints} / {DAILY_POINT_CAP}P", { todayPoints: todayPoints.toLocaleString(), DAILY_POINT_CAP: DAILY_POINT_CAP.toLocaleString() })}`}
                     </p>
                   )}
                   {route.moves?.length ? (
                     <p>
-                      획 {route.moves.length + 1}개 · 점선 이동 구간 {((route.moveMeters ?? 0) / 1000).toFixed(1)}km는 그림이 아니에요. 한 획을 다 그리면 일시정지하고 다음 획
-                      출발점까지 이동한 뒤 다시 시작하세요.
+                      {tl("획 {count}개 · 점선 이동 구간 {km}km는 그림이 아니에요. 한 획을 다 그리면 일시정지하고 다음 획 출발점까지 이동한 뒤 다시 시작하세요.", { count: route.moves.length + 1, km: ((route.moveMeters ?? 0) / 1000).toFixed(1) })}
                     </p>
                   ) : null}
                 </div>
@@ -755,14 +761,14 @@ export function RunApp() {
                   <Icon name="run" size={28} />
                 </span>
                 <div>
-                  <h2>자유 달리기</h2>
+                  <h2>{tl("자유 달리기")}</h2>
                   <p>
-                    선택한 그림 코스가 없어요. <Link href="/routes">코스를 먼저 찾거나</Link>, 코스 없이 달려 그림을 그릴 수도 있어요.
+                    {tl("선택한 그림 코스가 없어요.")} <Link href="/routes">{tl("코스를 먼저 찾거나")}</Link>{tl(", 코스 없이 달려 그림을 그릴 수도 있어요.")}
                   </p>
                   {SHOW_POINTS && (
                     <p>
-                      100m 달릴 때마다 {POINTS_PER_CHECKPOINT}P · 하루 최대 {DAILY_POINT_CAP.toLocaleString()}P
-                      {todayPoints > 0 && ` (오늘 ${todayPoints.toLocaleString()}P 적립)`}
+                      {tl("100m 달릴 때마다 {POINTS_PER_CHECKPOINT}P · 하루 최대 {DAILY_POINT_CAP}P", { POINTS_PER_CHECKPOINT, DAILY_POINT_CAP: DAILY_POINT_CAP.toLocaleString() })}
+                      {todayPoints > 0 && ` ${tl("(오늘 {todayPoints}P 적립)", { todayPoints: todayPoints.toLocaleString() })}`}
                     </p>
                   )}
                 </div>
@@ -770,30 +776,30 @@ export function RunApp() {
             )}
             {resumeOffer ? (
               <div className="resume">
-                <p>이 기기에 끝내지 않은 달리기({(resumeOffer.distanceMeters / 1000).toFixed(2)}km)가 있어요.</p>
+                <p>{tl("이 기기에 끝내지 않은 달리기({n}km)가 있어요.", { n: (resumeOffer.distanceMeters / 1000).toFixed(2) })}</p>
                 <button type="button" className="btn btn-run go" onClick={start}>
                   <Icon name="play" size={24} />
-                  이어 달리기
+                  {tl("이어 달리기")}
                 </button>
                 <button type="button" className="btn btn-link" onClick={discard}>
-                  버리기
+                  {tl("버리기")}
                 </button>
               </div>
             ) : (
               <div className="run-btns single">
                 <button type="button" className="btn btn-run go" onClick={start} disabled={!nativeRecorder() && (gpsState === "denied" || gpsState === "unsupported")}>
                   <Icon name="play" size={24} />
-                  시작
+                  {tl("시작")}
                 </button>
               </div>
             )}
             <details className="run-note">
               <summary>
                 <Icon name="info" size={16} />
-                달리는 동안 화면을 켜 두세요
+                {tl("달리는 동안 화면을 켜 두세요")}
                 <Icon name="chevronDown" size={14} />
               </summary>
-              <p>{nativeRecorder() ? "위치 권한을 허용하면 화면 잠금 중에도 이 기기에 기록해요. 복귀하면 저장된 지점을 경로에 반영해요." : "웹에서는 화면을 잠그면 위치 기록이 멈출 수 있어요. 60초 넘게 위치를 받지 못한 구간은 연결하지 않아요."}</p>
+              <p>{nativeRecorder() ? tl("위치 권한을 허용하면 화면 잠금 중에도 이 기기에 기록해요. 복귀하면 저장된 지점을 경로에 반영해요.") : tl("웹에서는 화면을 잠그면 위치 기록이 멈출 수 있어요. 60초 넘게 위치를 받지 못한 구간은 연결하지 않아요.")}</p>
             </details>
           </>
         )}
@@ -805,15 +811,15 @@ export function RunApp() {
             <div>
               <p className="done-date">{formatDate(record.startedAt)}</p>
               <div className="done-title">
-                <h2>달리기 완료</h2>
-                {route && pct >= 90 && <span className="badge volt">그림 완성</span>}
+                <h2>{tl("달리기 완료")}</h2>
+                {route && pct >= 90 && <span className="badge volt">{tl("그림 완성")}</span>}
               </div>
             </div>
-            <div className="done-art" role="img" aria-label={tooShort ? "기록된 선이 없어요" : "달린 선 미리보기"}>
-              {tooShort ? <p>기록된 선이 없어요</p> : <RunPreview segments={record.segments} outline={route?.latlngs ?? null} />}
+            <div className="done-art" role="img" aria-label={tooShort ? tl("기록된 선이 없어요") : tl("달린 선 미리보기")}>
+              {tooShort ? <p>{tl("기록된 선이 없어요")}</p> : <RunPreview segments={record.segments} outline={route?.latlngs ?? null} />}
             </div>
             <div>
-              <span className="hud-label">거리</span>
+              <span className="hud-label">{tl("거리")}</span>
               <div className="done-big">
                 {(record.distanceMeters / 1000).toFixed(2)}
                 <span className="unit">km</span>
@@ -821,16 +827,16 @@ export function RunApp() {
             </div>
             <div className="done-stats">
               <div className="hud-stat">
-                <span className="hud-label">시간</span>
+                <span className="hud-label">{tl("시간")}</span>
                 <strong>{formatDuration(record.activeMs)}</strong>
               </div>
               <div className="hud-stat">
-                <span className="hud-label">평균 페이스</span>
+                <span className="hud-label">{tl("평균 페이스")}</span>
                 <strong>{formatPace(record.activeMs, record.distanceMeters)}</strong>
               </div>
               {route && (
                 <div className="hud-stat">
-                  <span className="hud-label">코스 진행</span>
+                  <span className="hud-label">{tl("코스 진행")}</span>
                   <strong>{pct}%</strong>
                 </div>
               )}
@@ -842,12 +848,12 @@ export function RunApp() {
             )}
             {SHOW_POINTS && award && (
               <div className="done-points">
-                <span className="hud-label">적립 포인트</span>
+                <span className="hud-label">{tl("적립 포인트")}</span>
                 <strong data-stat="award">+{award.points.toLocaleString()}P</strong>
                 <p>
-                  {route ? `포인트 객체 ${award.collected}/${checkpoints.length}개` : `${award.collected * 100}m 적립`}
-                  {award.points < award.collected * POINTS_PER_CHECKPOINT && ` · 하루 최대 ${DAILY_POINT_CAP.toLocaleString()}P까지만 적립돼요`}
-                  {` · 오늘 ${todayPoints.toLocaleString()}P`}
+                  {route ? tl("포인트 객체 {collected}/{count}개", { collected: award.collected, count: checkpoints.length }) : tl("{n}m 적립", { n: award.collected * 100 })}
+                  {award.points < award.collected * POINTS_PER_CHECKPOINT && ` ${tl("· 하루 최대 {DAILY_POINT_CAP}P까지만 적립돼요", { DAILY_POINT_CAP: DAILY_POINT_CAP.toLocaleString() })}`}
+                  {` ${tl("· 오늘 {todayPoints}P", { todayPoints: todayPoints.toLocaleString() })}`}
                 </p>
               </div>
             )}
@@ -855,27 +861,27 @@ export function RunApp() {
               {tooShort && (
                 <p className="done-reason">
                   <Icon name="info" size={16} />
-                  기록된 선이 너무 짧아 작품을 만들 수 없어요. GPS가 잡힌 상태로 조금 더 달려 주세요.
+                  {tl("기록된 선이 너무 짧아 작품을 만들 수 없어요. GPS가 잡힌 상태로 조금 더 달려 주세요.")}
                 </p>
               )}
               <div className="row">
                 <button type="button" className="btn btn-dark2" onClick={exportRecord} disabled={record.segments.every((s) => s.length === 0)}>
                   <Icon name="download" size={18} />
-                  GPX로 저장
+                  {tl("GPX로 저장")}
                 </button>
                 <button type="button" className="btn btn-dark2" onClick={discard}>
-                  새로 달리기
+                  {tl("새로 달리기")}
                 </button>
               </div>
               {record.startedAt !== null && record.distanceMeters > 0 && (
-                <Link className="btn btn-secondary wide" href={`/community?run=${record.startedAt}`}>커뮤니티에 기록 공유하기</Link>
+                <Link className="btn btn-secondary wide" href={`/community?run=${record.startedAt}`}>{tl("커뮤니티에 기록 공유하기")}</Link>
               )}
-              <p className="done-note">작품은 실제로 달린 GPS 선 그대로 만들어요. 계획 코스로 빈 곳을 메우지 않아요.</p>
+              <p className="done-note">{tl("작품은 실제로 달린 GPS 선 그대로 만들어요. 계획 코스로 빈 곳을 메우지 않아요.")}</p>
             </div>
             <div className="done-cta">
               <button type="button" className="btn btn-primary btn-lg wide" onClick={toArtworkRoom} disabled={tooShort}>
                 <Icon name="frame" size={20} />
-                달린 그림을 작품방에 걸기
+                {tl("달린 그림을 작품방에 걸기")}
               </button>
             </div>
           </div>
@@ -887,7 +893,7 @@ export function RunApp() {
 
 function formatDate(t: number | null) {
   const d = new Date(t ?? Date.now());
-  return d.toLocaleString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" });
+  return d.toLocaleString(localeTag(), { year: "numeric", month: "long", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
 /** 완료 화면: 계획 코스(옅게) 위에 실제로 달린 선(진하게) */

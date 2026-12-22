@@ -1,14 +1,14 @@
 import { existsSync, statSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import phrases from "@/lib/run/voicePhrases.json";
-import { CAP_PHRASE, OFF_ROUTE_PHRASE, kmPhrase, pointsPhrase } from "@/lib/run/spoken";
+import { capPhrase, kmPhrase, offRoutePhrase, pointsPhrase } from "@/lib/run/spoken";
 import { speak, stopVoice } from "@/lib/run/voice";
 
 const manifest = phrases as Record<string, number>;
 
 describe("음성 파일", () => {
   const spoken = [
-    OFF_ROUTE_PHRASE, CAP_PHRASE,
+    offRoutePhrase(), capPhrase(),
     ...[100, 200, 300, 400, 500].map(pointsPhrase),
     ...Array.from({ length: 42 }, (_, i) => kmPhrase(i + 1)),
     "달리기를 시작했어요", "잠시 후 좌회전이에요.", "약 100미터 후 우회전이에요.",

@@ -3,11 +3,13 @@
 
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { useT } from "@/lib/i18n/I18n";
 
 export function BackButton({ fallback }: { fallback: string }) {
+  const t = useT();
   const router = useRouter();
   return (
-    <button type="button" className="icon-btn appbar-back" aria-label="뒤로가기" onClick={() => {
+    <button type="button" className="icon-btn appbar-back" aria-label={t("뒤로가기")} onClick={() => {
       if (window.history.length > 1) router.back();
       else router.replace(fallback);
     }}>
