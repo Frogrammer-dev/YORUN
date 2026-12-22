@@ -15,7 +15,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:db": "node supabase/tests/rpc-check.mjs supabase/migrations/0001_init.sql",
+    "test:db": "node supabase/tests/rpc-check.mjs supabase/migrations/0001_init.sql && node supabase/tests/community-check.mjs",
     "eval:quality": "vitest run tests/eval-quality.test.ts --reporter=verbose",
     "eval:llm-routes": "cross-env LLM_ROUTE_PILOT=1 vitest run tests/eval/llm-route-pilot.test.ts",
     "predev": "node scripts/copy-maplibre-worker.mjs",

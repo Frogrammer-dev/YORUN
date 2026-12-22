@@ -6,12 +6,16 @@ import { FRAMES, ROOM } from "@/lib/contracts/limits";
 import type { ArtworkView, RoomItem } from "@/lib/contracts/types";
 import { formatDistance } from "@/lib/gpx/metrics";
 import { FRAME_LABELS } from "@/lib/render/scene";
+import { Icon } from "@/components/Icon";
 import type { RoomApi } from "./useRoom";
 
-const SWATCHES = ["#0A72D6", "#111318", "#E6155F", "#0F9D58", "#F79009", "#7A5AF8", "#FF4FD8", "#FFFFFF"];
+const SWATCHES = [
+  ["#0A72D6", "파랑"], ["#111318", "검정"], ["#E6155F", "빨강"], ["#0F9D58", "초록"],
+  ["#F79009", "주황"], ["#7A5AF8", "보라"], ["#FF4FD8", "분홍"], ["#FFFFFF", "흰색"],
+] as const;
 const STEP = 0.02;
 
-export function ItemPanel({ room, item, artwork, onClose }: { room: RoomApi; item: RoomItem; artwork: ArtworkView; onClose: () => void }) {
+export function ItemPanel({ room, item, artwork, onShare, onClose }: { room: RoomApi; item: RoomItem; artwork: ArtworkView; onShare: () => void; onClose: () => void }) {
   const [title, setTitle] = useState(artwork.title);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -33,6 +37,10 @@ export function ItemPanel({ room, item, artwork, onClose }: { room: RoomApi; ite
           닫기
         </button>
       </header>
+
+      <button type="button" className="btn btn-secondary wide" onClick={onShare}>
+        <Icon name="upload" size={20} />공유 카드 만들기
+      </button>
 
       <fieldset>
         <legend>크기·회전</legend>
@@ -59,13 +67,13 @@ export function ItemPanel({ room, item, artwork, onClose }: { room: RoomApi; ite
       <fieldset>
         <legend>선 색·굵기·액자</legend>
         <div className="swatches" role="radiogroup" aria-label="선 색">
-          {SWATCHES.map((c) => (
+          {SWATCHES.map(([c, name]) => (
             <button
               key={c}
               type="button"
               role="radio"
               aria-checked={item.style.strokeColor.toUpperCase() === c}
-              aria-label={`색 ${c}`}
+              aria-label={name}
               className="swatch"
               style={{ background: c }}
               onClick={() => u({ style: { ...item.style, strokeColor: c } })}
@@ -150,7 +158,7 @@ export function ItemPanel({ room, item, artwork, onClose }: { room: RoomApi; ite
           </button>
         </form>
         <dl className="facts">
-          <dt>GPS 좌표 기반 추정 거리</dt>
+          <dt>거리 (GPS 추정)</dt>
           <dd>{formatDistance(artwork.stats.distanceEstimateMeters)}</dd>
           <dt>기록 날짜</dt>
           <dd>{artwork.stats.recordedDate ?? "선택하지 않음"}</dd>
@@ -158,18 +166,23 @@ export function ItemPanel({ room, item, artwork, onClose }: { room: RoomApi; ite
           <dd>
             {artwork.stats.segmentCount}개{artwork.stats.segmentCount > 1 ? " (사이를 연결하지 않음)" : ""}
           </dd>
-          <dt>전시용 선</dt>
-          <dd>
-            {simplified ? `단순화 적용 (2m 허용 오차, ${artwork.stats.pointCount}점 → ${artwork.renderPointCount}점)` : `단순화 없음 (${artwork.stats.pointCount}점)`}
-          </dd>
-          {artwork.sourceKind === "demo" && (
-            <>
-              <dt>종류</dt>
-              <dd>예시 기록 (실제 활동 아님)</dd>
-            </>
-          )}
         </dl>
-        <p className="hint">파일로 제공된 기록이며 실제 운동 여부는 확인하지 않아요. 지도와 원래 위치는 표시하지 않아요.</p>
+        <details className="panel-more">
+          <summary>기록 자세히</summary>
+          <dl className="facts">
+            <dt>전시용 선</dt>
+            <dd>
+              {simplified ? `단순화 적용 (2m 허용 오차, ${artwork.stats.pointCount}점 → ${artwork.renderPointCount}점)` : `단순화 없음 (${artwork.stats.pointCount}점)`}
+            </dd>
+            {artwork.sourceKind === "demo" && (
+              <>
+                <dt>종류</dt>
+                <dd>예시 기록 (실제 활동 아님)</dd>
+              </>
+            )}
+          </dl>
+          <p className="hint">파일로 제공된 기록이며 실제 운동 여부는 확인하지 않아요. 지도와 원래 위치는 표시하지 않아요.</p>
+        </details>
       </fieldset>
 
       <fieldset>

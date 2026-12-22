@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { ago, failure, initial, request, type Notice, type Post, type Reply, type Stats } from "@/lib/community";
+import type { FeedShape } from "@/lib/art/feedShape";
 import { formatPaceShort } from "@/lib/run/history";
 import { InlineError, useTask, type Say } from "./CommunityNotice";
 import { Icon } from "./Icon";
@@ -16,6 +17,16 @@ export function Numbers({ run }: { run: Stats }) {
     <div><dt>운동 시간</dt><dd>{seconds >= 3600 && Math.floor(seconds / 3600) + ":"}{pad(Math.floor(seconds / 60) % 60)}:{pad(seconds % 60)}</dd></div>
     <div><dt>평균 페이스</dt><dd>{formatPaceShort(seconds * 1000 / meters)} <small>/km</small></dd></div>
   </dl>;
+}
+
+/** 위치를 뺀 달린 그림. 끊긴 구간은 잇지 않는다. */
+export function Drawing({ shape, label }: { shape: FeedShape; label: string }) {
+  const xs = shape.flat().map(p => p[0]), ys = shape.flat().map(p => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys), pad = 40;
+  return <svg className="feed-drawing" role="img" aria-label={label}
+    viewBox={[x - pad, y - pad, Math.max(...xs) - x + pad * 2, Math.max(...ys) - y + pad * 2].join(" ")}>
+    {shape.map((line, i) => <polyline key={i} points={line.join(" ")} vectorEffect="non-scaling-stroke" />)}
+  </svg>;
 }
 
 /** 피드 글 하나. epoch가 바뀌면(목록 새로고침) 열어 둔 댓글을 접어 오래된 내용을 남기지 않는다. */
@@ -79,6 +90,16 @@ export function FeedPost({ post, epoch, say, open, change, removed }: {
       }}>글 삭제</button>}
     </header>
     {post.body && <p className="feed-body">{post.body}</p>}
+    {post.shape && <figure className="feed-figure">
+      <Drawing shape={post.shape} label={post.nickname + "님이 달린 그림"} />
+      {post.mine && <button className="social-link" aria-disabled={busy} onClick={() => {
+        if (!busy && confirm("이 글에서 그림만 숨길까요? 숨긴 그림은 다시 붙일 수 없어요.")) void perform(async () => {
+          await request({ kind: "hideShape", id: post.id });
+          change(post.id, p => ({ ...p, shape: null }));
+          say({ text: "그림을 숨겼어요. 글은 그대로 있어요." });
+        });
+      }}>그림 숨기기</button>}
+    </figure>}
     <Numbers run={post} />
     <div className="feed-actions">
       <button aria-pressed={post.liked} onClick={cheer}><Icon name="cheer" size={20} />응원 {post.cheers}</button>

@@ -13,7 +13,8 @@ import type { GpxTrack } from "@/lib/gpx/parser";
 import { setPendingArtwork } from "@/lib/client/pending";
 import { downloadBlob } from "@/lib/render/png";
 import { Icon, PathThumb, latlngToXY, type IconName } from "@/components/Icon";
-import { awardRun, removeRunLog, saveRunLog, loadActiveRun, loadPlannedRoute, loadWallet, plannedRouteBadge, recoverRecord, saveActiveRun, type PlannedRoute } from "@/lib/run/storage";
+import { feedShape } from "@/lib/art/feedShape";
+import { linkRunArtwork, awardRun, removeRunLog, saveRunLog, loadActiveRun, loadPlannedRoute, loadWallet, plannedRouteBadge, recoverRecord, saveActiveRun, type PlannedRoute } from "@/lib/run/storage";
 import { CAP_PHRASE, OFF_ROUTE_PHRASE, kmPhrase, pointsPhrase } from "@/lib/run/spoken";
 import { selectVoice, selectedVoice, stopVoice, type RunVoice, loadVoicePref, primeVoice, saveVoicePref, speak, voiceSupported } from "@/lib/run/voice";
 import { DAILY_POINT_CAP, POINTS_PER_CHECKPOINT, SHOW_POINTS, cappedPoints, collectedCount, emptyRewards, isMissed, placeCheckpoints, stepRewards, type RewardState } from "@/lib/run/rewards";
@@ -396,7 +397,7 @@ export function RunApp() {
     const collected = collectedCount(rewardsRef.current);
     const { points, wallet } = awardRun(r.startedAt ?? Date.now(), collected, Date.now());
     setAward({ points, collected });
-    if (r.startedAt !== null && r.distanceMeters > 0) saveRunLog({ id: r.startedAt, finishedAt: Date.now(), meters: r.distanceMeters, activeMs: r.activeMs, onCourse: !!route });
+    if (r.startedAt !== null && r.distanceMeters > 0) saveRunLog({ id: r.startedAt, finishedAt: Date.now(), meters: r.distanceMeters, activeMs: r.activeMs, onCourse: !!route, shape: feedShape(r.segments) });
     setTodayPoints(wallet.dayPoints);
     // 작품방에 걸거나 버릴 때까지 기기에 남긴다 (결과 화면에서 앱이 꺼져도 기록을 잃지 않게)
     saveActiveRun({ routeId: route?.id ?? null, record: r, rewards: rewardsRef.current, savedAt: Date.now(), finished: { points, collected, shapeName: route?.shapeName ?? null } });
@@ -438,6 +439,7 @@ export function RunApp() {
       // 작품 아래 흐린 도로망: 뒤에서 받아 이 기기에만 보관한다. 못 받으면 지도 없이 그대로.
       attachRoadMap(view.id, track.segments);
       setPendingArtwork(view);
+      if (record.startedAt !== null) linkRunArtwork(record.startedAt, view.id);
       saveActiveRun(null);
       router.push("/room");
     } catch (e) {

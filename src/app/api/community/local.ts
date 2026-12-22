@@ -14,6 +14,7 @@ async function init() {
   `);
   await db.exec(await readFile(process.cwd() + "/supabase/migrations/0012_community.sql", "utf8"));
   await db.exec(await readFile(process.cwd() + "/supabase/migrations/0013_running_social.sql", "utf8"));
+  await db.exec(await readFile(process.cwd() + "/supabase/migrations/0014_feed_shape.sql", "utf8"));
   return db;
 }
 

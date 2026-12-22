@@ -27,8 +27,9 @@ Vercel 프로젝트 설정의 Environment Variables에 넣습니다. `.env.local
 
 1. GitHub 저장소를 Vercel에 가져옵니다. Framework는 Next.js, 명령은 기본값을 씁니다.
 2. 환경변수를 넣고 배포합니다.
-3. Supabase Auth의 Site URL과 Redirect URLs에 `https://배포주소/auth/callback`을 추가합니다.
-4. Google 로그인을 쓴다면 Google Cloud 쪽 설정은 Supabase 콜백 주소 그대로 둡니다. 동의 화면이 테스트 상태면 등록한 사용자만 로그인할 수 있습니다.
+3. `supabase/migrations`에 새 파일이 있으면 앱을 배포하기 **전에** Supabase SQL Editor에서 번호 순서대로 실행합니다.
+4. Supabase Auth의 Site URL과 Redirect URLs에 `https://배포주소/auth/callback`을 추가합니다.
+5. Google 로그인을 쓴다면 Google Cloud 쪽 설정은 Supabase 콜백 주소 그대로 둡니다. 동의 화면이 테스트 상태면 등록한 사용자만 로그인할 수 있습니다.
 
 ## Vercel에서 달라지는 기능
 
