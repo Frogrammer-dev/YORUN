@@ -42,7 +42,7 @@ export function SelectedCourse({ c, elev, actions }: { c: RouteCandidate; elev: 
           ? t("획 {count}개를 차례로 그려요. 획 사이 점선 {km}km는 이동 구간이라 기록을 멈추고 이동하면 돼요.", { count: c.moves.length + 1, km: (c.moveMeters / 1000).toFixed(1) })
           : t("초록 점에서 출발해 같은 곳으로 돌아오는 한붓 코스예요.")}{" "}
         {c.shapeId === "run"
-          ? t("쾌적도 {similarity}점 — 큰 차도·차 없는 길·비포장·계단·터널·잦은 꺾임으로 매긴 잠정 점수예요.", { similarity: c.similarity }) + (c.repeatRatio > 0.02 ? " " + t("출발점에서 고리까지 {percent}%는 같은 길로 오가요.", { percent: Math.round(c.repeatRatio * 100) }) : "")
+          ? t("쾌적도 {similarity}점 — 큰 차도·차 없는 길·비포장·계단·터널·잦은 꺾임·오르막으로 매긴 잠정 점수예요.", { similarity: c.similarity }) + (c.repeatRatio > 0.02 ? " " + t("출발점에서 고리까지 {percent}%는 같은 길로 오가요.", { percent: Math.round(c.repeatRatio * 100) }) : "")
           : c.semanticExplanation?.decision === "interpretation"
           ? t("AI가 실제 길의 외곽선에서 '{shapeName}'을 떠올리고 참고 그림을 만든 실험 추천이에요. 참고 그림과 꾸밈선은 달리는 길이 아니에요.", { shapeName: t(c.shapeName) })
           : c.doodle?.model === "clip"

@@ -283,6 +283,14 @@ export function RunApp() {
     }
   }, [pos, tracker, status]);
 
+  // 자유 달리기: 첫 위치를 받으면 지도를 내 위치로 옮긴다 (기본 지역에 머물지 않게)
+  const centered = useRef(false);
+  useEffect(() => {
+    if (!lm || !pos || !loaded || route || centered.current) return;
+    centered.current = true;
+    if (status === "ready") lm.map.setView([pos.lat, pos.lon], 16, { animate: false });
+  }, [lm, pos, loaded, route, status]);
+
   // 코스 진행률: 기록이 늘 때마다 새로 지나간 구간만 더한다 (이어 달리면 처음부터 다시 센다)
   const [progress, setProgress] = useState(0);
   useEffect(() => {

@@ -82,9 +82,10 @@ export function findRunningCourses(g: RoadGraph, o: RunCourseOptions): FindResul
     const info = roadStats(g, full);
     const bad = discomfort(info, turnsPerKm(g, full, total));
     const xs = full.map((v) => g.x[v]), ys = full.map((v) => g.y[v]);
+    // 출발점에서 고리까지 왕복이 길수록 같은 길을 되밟으니 조금 불리
+    const rank = bad + 0.6 * ((2 * stemM) / total) + (o.prefs?.avoidMajor ? 0.5 * info.major : 0) + (o.prefs?.preferCarFree ? 0.5 * (1 - info.carFree) : 0);
     scored.push({
-      // 출발점에서 고리까지 왕복이 길수록 같은 길을 되밟으니 조금 불리
-      rank: bad + 0.6 * ((2 * stemM) / total) + (o.prefs?.avoidMajor ? 0.5 * info.major : 0) + (o.prefs?.preferCarFree ? 0.5 * (1 - info.carFree) : 0),
+      rank,
       c: {
         id: `run-${startNode}-${loop.faces.slice().sort((a, b) => a - b).join(".")}`,
         shapeId: "run",
@@ -105,7 +106,8 @@ export function findRunningCourses(g: RoadGraph, o: RunCourseOptions): FindResul
         spikes: 0,
         featureCoverage: 1,
         repeatRatio: Math.round(((2 * stemM) / total) * 100) / 100,
-        cost: bad,
+        // 순위 값: 고도를 받은 뒤 오르막을 더해 다시 줄 세운다 (climb.ts)
+        cost: rank,
       },
     });
   }

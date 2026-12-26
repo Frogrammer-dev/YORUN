@@ -201,7 +201,7 @@ export const FinderSettings = forwardRef<HTMLElement, FinderSettingsProps>(funct
             </button>
           ))}
         </div>
-        {v.maxAscent !== null && <p className="hint">{t("찾은 코스마다 고도를 받아 오르막이 많은 코스를 숨겨요. 이때 후보 코스 좌표가 Open-Meteo 고도 서버로 전송돼요.")}</p>}
+        <p className="hint">{t("찾은 러닝 코스마다 고도를 받아 오르막을 순위와 예상 시간에 넣어요. 이때 코스 좌표가 Open-Meteo 고도 서버로 전송돼요.")}</p>
       </fieldset>
       )}
       {!running && v.shape === "auto" && toggle("branches", t("실험: 꼬리·다리 붙인 코스도 찾기"))}

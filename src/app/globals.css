@@ -91,6 +91,9 @@ button, input, select, textarea { font: inherit; letter-spacing: inherit; color:
 .banner-warn { background: var(--warn-soft); }
 .banner-error { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 .banner .btn { min-height: 40px; }
+.no-location { margin: 0 0 var(--sp-3); flex-wrap: nowrap; }
+.no-location p { margin: 0; flex: 1; font-size: var(--fs-caption); }
+.no-location .btn { flex: none; }
 
 /* ───────── 카드·패널·필드 ───────── */
 .card { margin: var(--sp-3) 0; padding: var(--sp-4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-1); }
@@ -359,6 +362,7 @@ legend { font-weight: 700; font-size: var(--fs-callout); padding-right: var(--sp
 .cand-on .cand-sim { background: var(--brand-soft); color: var(--brand-text); }
 .cand-meta { font-size: var(--fs-callout); color: var(--text-2); display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .cand-meta .num { font-size: 22px; font-weight: 600; color: var(--text); }
+.cand-meta .cand-steep { color: var(--danger); font-weight: 700; }
 .cand-meta .unit { font-size: var(--fs-caption); font-weight: 600; color: var(--text-2); margin-left: -4px; }
 .sel-desc { font-size: var(--fs-caption); color: var(--text-2); line-height: 1.45; margin: var(--sp-3) 0 0; }
 .shape-explanation { margin-top: 14px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface, var(--c-white)); }
