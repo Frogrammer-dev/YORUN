@@ -21,6 +21,11 @@ const TURN_PHRASE: Record<TurnDir, string> = { left: "좌회전이에요", right
 /** 음성·낭독 안내에 끼워 넣는 방향 */
 export const turnPhrase = (dir: TurnDir) => tr(TURN_PHRASE[dir]);
 
+/** 이보다 멀면 코스를 벗어난 것으로 본다 */
+export const ON_COURSE_M = 40;
+/** 지나간 구간을 세는 칸 크기 */
+const PASS_M = 10;
+
 /** 코스 위 진행 추적: 진행 거리·이탈 거리·다음 방향 안내 */
 export class RouteTracker {
   readonly total: number;
@@ -33,6 +38,13 @@ export class RouteTracker {
   private cos0: number;
   private seg = 0;
   private progress = 0;
+  /** 실제로 지나간 코스 (10m 칸마다) */
+  private passed: Uint8Array;
+  private passedCount = 0;
+  private cursor = { segment: 0, point: 0 };
+  /** 직전 기록 지점과 그때의 코스 위 위치 (코스 밖이면 null) */
+  private lastPoint: { x: number; y: number; along: number | null } | null = null;
+  private heading: 1 | -1 = 1;
 
   constructor(route: [number, number][]) {
     this.lat0 = route[0][0];
@@ -49,6 +61,7 @@ export class RouteTracker {
     for (let i = 1; i < route.length; i++) this.cum.push(this.cum[i - 1] + Math.hypot(this.xs[i] - this.xs[i - 1], this.ys[i] - this.ys[i - 1]));
     this.total = this.cum[this.cum.length - 1];
     this.turns = detectTurns(this.xs, this.ys, this.cum);
+    this.passed = new Uint8Array(Math.max(1, Math.ceil(this.total / PASS_M)));
   }
 
   private proj(lat: number, lon: number): [number, number] {
@@ -93,6 +106,75 @@ export class RouteTracker {
       nextTurn: next ? { ...next, inMeters: next.atMeters - this.progress } : null,
       nearEnd: this.total - this.progress < 40 && Math.hypot(x - this.xs[this.xs.length - 1], y - this.ys[this.ys.length - 1]) < 50,
     };
+  }
+
+  /**
+   * 기록을 따라가며 코스를 실제로 지나간 비율(0~100)을 구한다. 새로 더해진 지점만 처리하므로 위치가 올 때마다 불러도 된다.
+   * 코스 중간에서 시작하거나 다른 구간으로 건너뛰면, 지나지 않은 구간은 세지 않는다.
+   */
+  coverage(segments: Array<Array<{ lat: number; lon: number }>>): number {
+    for (; this.cursor.segment < segments.length; this.cursor = { segment: this.cursor.segment + 1, point: 0 }) {
+      const points = segments[this.cursor.segment];
+      if (this.cursor.point === 0) this.lastPoint = null;
+      for (; this.cursor.point < points.length; this.cursor.point++) this.pass(points[this.cursor.point]);
+      if (this.cursor.segment === segments.length - 1) break;
+    }
+    const left = this.total - this.passedCount * PASS_M;
+    // 출발·도착점과 모퉁이에서 생기는 작은 틈은 완주로 본다
+    return left <= Math.min(50, this.total * 0.03) ? 100 : Math.min(99, Math.round((this.passedCount * PASS_M * 100) / this.total));
+  }
+
+  private pass({ lat, lon }: { lat: number; lon: number }) {
+    const [x, y] = this.proj(lat, lon);
+    const last = this.lastPoint;
+    const moved = last ? Math.hypot(x - last.x, y - last.y) : 0;
+    let along: number | null = null, joined = false;
+    if (last && last.along !== null) {
+      // 왕복·교차 구간에서 다른 줄기로 튀지 않게, 방금 움직인 만큼 떨어진 곳부터 찾는다
+      const reach = moved * 2 + PASS_M * 2;
+      const near = this.nearestAlong(x, y, last.along, reach);
+      if (near.d <= ON_COURSE_M) {
+        along = near.along;
+        if (Math.abs(along - last.along) > 1) this.heading = along > last.along ? 1 : -1;
+        joined = true;
+      }
+    }
+    if (along === null) {
+      const any = this.nearestIn(x, y, 0, this.xs.length);
+      if (any.d <= ON_COURSE_M) along = any.along;
+    }
+    if (along !== null) {
+      const from = joined ? Math.min(last!.along!, along) : along, to = joined ? Math.max(last!.along!, along) : along;
+      for (let i = Math.floor(from / PASS_M); i <= Math.min(this.passed.length - 1, Math.floor(to / PASS_M)); i++) {
+        if (!this.passed[i]) this.passedCount++;
+        this.passed[i] = 1;
+      }
+    }
+    this.lastPoint = { x, y, along };
+  }
+
+  /** 직전 위치 앞뒤에서 가장 가까운 곳. 왕복 코스의 반환점처럼 둘이 겹치면 가던 방향을 고른다 */
+  private nearestAlong(x: number, y: number, last: number, reach: number) {
+    const from = last - reach, to = last + reach;
+    let best = { d: Infinity, cost: Infinity, along: 0 };
+    for (let i = 0; i < this.xs.length - 1; i++) {
+      const length = this.cum[i + 1] - this.cum[i];
+      if (this.cum[i + 1] < from || this.cum[i] > to || !length) continue;
+      const dx = this.xs[i + 1] - this.xs[i], dy = this.ys[i + 1] - this.ys[i];
+      const t = ((x - this.xs[i]) * dx + (y - this.ys[i]) * dy) / (length * length);
+      const k = Math.max(0, (from - this.cum[i]) / length, Math.min(1, (to - this.cum[i]) / length, t));
+      const d = Math.hypot(x - this.xs[i] - k * dx, y - this.ys[i] - k * dy);
+      const along = this.cum[i] + k * length;
+      const cost = d + ((along - last) * this.heading < -1 ? 5 : 0);
+      if (cost < best.cost) best = { d, cost, along };
+    }
+    return best;
+  }
+
+  /** 출발점 방향 (북쪽 0°, 시계 방향) */
+  bearingToStart(lat: number, lon: number) {
+    const [x, y] = this.proj(lat, lon);
+    return (Math.atan2(-x, -y) * 180) / Math.PI;
   }
 
   distanceToStart(lat: number, lon: number) {

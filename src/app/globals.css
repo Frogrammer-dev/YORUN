@@ -546,6 +546,8 @@ legend { font-weight: 700; font-size: var(--fs-callout); padding-right: var(--sp
 /* ───────── 2라운드 보완 ───────── */
 .sheet-cta-split { display: grid; grid-template-columns: 1fr 56px; gap: var(--sp-2); }
 .sheet-cta-trial { grid-column: 1 / -1; }
+.sheet-cta-away { display: grid; grid-template-columns: 2fr 3fr; gap: var(--sp-2); }
+.sheet-cta-away .btn { padding-inline: var(--sp-2); }
 .trial-panel { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2) 0; }
 .trial-panel h2 { margin: 0; font-size: var(--fs-title2); font-weight: 800; }
 .trial-panel p { margin: 0; color: var(--text-2); }

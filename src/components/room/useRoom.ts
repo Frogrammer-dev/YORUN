@@ -48,6 +48,9 @@ export function useRoom(session: Session) {
   const editSeq = useRef(0);
   const draftId = useRef<string>("");
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastPersist = useRef(0);
+  /** 아직 끝나지 않은 기기 저장 수 */
+  const persisting = useRef(0);
 
   const commit = useCallback((next: RoomModel) => {
     modelRef.current = next;
@@ -57,6 +60,8 @@ export function useRoom(session: Session) {
   // ───────── 기기 초안 보관 ─────────
   const persistNow = useCallback(async () => {
     const m = modelRef.current;
+    lastPersist.current = Date.now();
+    persisting.current++;
     try {
       if (session.kind === "guest") {
         if (!draftId.current) draftId.current = crypto.randomUUID();
@@ -76,10 +81,14 @@ export function useRoom(session: Session) {
     } catch {
       setDeviceKeep("tab_only");
       return false;
+    } finally {
+      persisting.current--;
     }
   }, [session]);
 
+  // 한 번 누른 편집은 바로 저장하고, 끌기처럼 이어지는 편집만 모아서 저장한다
   const schedulePersist = useCallback(() => {
+    if (!persistTimer.current && Date.now() - lastPersist.current > 400) return void persistNow();
     if (persistTimer.current) clearTimeout(persistTimer.current);
     persistTimer.current = setTimeout(() => {
       persistTimer.current = null;
@@ -87,20 +96,24 @@ export function useRoom(session: Session) {
     }, 400);
   }, [persistNow]);
 
+  const flushPersist = useCallback(() => {
+    if (!persistTimer.current) return;
+    clearTimeout(persistTimer.current);
+    persistTimer.current = null;
+    void persistNow();
+  }, [persistNow]);
+
   // 0.4초 안에 화면을 떠나면 예약된 저장이 사라져 방금 건 작품을 잃었다: 떠날 때 남은 저장을 바로 한다
   useEffect(() => {
-    const flush = () => {
-      if (!persistTimer.current) return;
-      clearTimeout(persistTimer.current);
-      persistTimer.current = null;
-      void persistNow();
-    };
-    window.addEventListener("pagehide", flush);
+    const hidden = () => { if (document.visibilityState === "hidden") flushPersist(); };
+    window.addEventListener("pagehide", flushPersist);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
-      window.removeEventListener("pagehide", flush);
-      flush();
+      window.removeEventListener("pagehide", flushPersist);
+      document.removeEventListener("visibilitychange", hidden);
+      flushPersist();
     };
-  }, [persistNow]);
+  }, [flushPersist]);
 
   const markDirty = useCallback(
     (next: RoomModel) => {
@@ -139,12 +152,14 @@ export function useRoom(session: Session) {
   }, [commit]);
 
   // ───────── 비로그인: 작품 추가 ─────────
+  /** 반환: 기기에 저장까지 끝났는가 */
   const addLocal = useCallback(
-    (view: ArtworkView) => {
+    async (view: ArtworkView): Promise<boolean> => {
       const m = modelRef.current;
+      if (m.artworks[view.id]) return true;
       if (Object.keys(m.artworks).length >= ROOM.maxArtworksPerAccount) {
         setNotice({ tone: "warn", text: tr("임시 작품은 {maxArtworksPerAccount}개까지 만들 수 있어요.", { maxArtworksPerAccount: ROOM.maxArtworksPerAccount }) });
-        return;
+        return false;
       }
       const place = nextPlacement(m.items);
       const items = place
@@ -152,8 +167,9 @@ export function useRoom(session: Session) {
         : m.items;
       if (!place) setNotice({ tone: "info", text: tr("전시 한도(20개)에 도달해 보관 목록에만 추가했어요. 기존 작품은 그대로예요.") });
       markDirty({ ...m, items, artworks: { ...m.artworks, [view.id]: view }, artworkCount: m.artworkCount + 1 });
+      return persistNow();
     },
-    [markDirty],
+    [markDirty, persistNow],
   );
 
   // ───────── 저장 ─────────
@@ -218,13 +234,14 @@ export function useRoom(session: Session) {
   );
 
   // ───────── 작품 추가(계정) ─────────
+  /** 반환: 더 시도할 필요가 없는가 (저장했거나, 서버가 받을 수 없는 작품) */
   const addArtwork = useCallback(
-    async (view: ArtworkView) => {
+    async (view: ArtworkView): Promise<boolean> => {
       if (session.kind !== "account") return addLocal(view);
       if (status !== "saved") {
         // 작품 추가는 방 버전을 올리므로 미저장 편집을 먼저 저장한다.
         const okSaved = await save();
-        if (!okSaved) return;
+        if (!okSaved) return false;
       }
       setBusy(tr("작품을 저장하는 중"));
       try {
@@ -235,8 +252,10 @@ export function useRoom(session: Session) {
         await loadServer();
         track({ name: before === 0 ? "first_art_saved" : "second_art_saved" });
         setNotice({ tone: "info", text: tr("작품을 저장하고 방에 전시했어요.") });
+        return true;
       } catch (e) {
         setNotice({ tone: "error", text: e instanceof ApiError ? e.message : tr("작품을 저장하지 못했어요.") });
+        return e instanceof ApiError && [400, 413, 422].includes(e.status);
       } finally {
         setBusy(null);
       }
@@ -521,13 +540,16 @@ export function useRoom(session: Session) {
   // 미저장 상태로 페이지를 떠나려 하면 경고
   useEffect(() => {
     const h = (e: BeforeUnloadEvent) => {
+      // 임시 작품방은 기기 저장이 끝났으면 잃을 것이 없다
+      if (session.kind === "guest" && deviceKeep === "kept" && !persistTimer.current && !persisting.current) return;
       if (status === "dirty" || status === "saving" || status === "failed") e.preventDefault();
     };
     window.addEventListener("beforeunload", h);
     return () => window.removeEventListener("beforeunload", h);
-  }, [status]);
+  }, [status, session.kind, deviceKeep]);
 
   return {
+    flushPersist,
     model,
     status,
     notice,

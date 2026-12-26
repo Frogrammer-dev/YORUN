@@ -9,7 +9,7 @@ import type { ArtworkView, Pt } from "@/lib/contracts/types";
 import { ROAD_MAP_EVENT, RoadMapStore } from "@/lib/art/roadMap";
 import { DraftRepository } from "@/lib/draft/DraftRepository";
 import type { Scene } from "@/lib/render/scene";
-import { takePendingArtwork } from "@/lib/client/pending";
+import { pendingArtworks, settlePendingArtwork } from "@/lib/client/pending";
 import { browserSupabase } from "@/lib/client/supabaseBrowser";
 import { SceneSvg } from "@/components/SceneSvg";
 import { ItemPanel } from "./ItemPanel";
@@ -74,8 +74,10 @@ export function RoomApp() {
   useEffect(() => {
     if (!room.ready || handledPending.current) return;
     handledPending.current = true;
-    const pending = takePendingArtwork();
-    if (pending) void room.addArtwork(pending);
+    void (async () => {
+      // 저장이 끝난 작품만 대기 목록에서 뺀다. 실패한 작품은 다음에 작품방을 열 때 다시 건다
+      for (const art of pendingArtworks()) if (await room.addArtwork(art)) settlePendingArtwork(art.id);
+    })();
 
     if (params.get("login") === "failed") {
       room.setNotice({ tone: "error", text: tr("로그인하지 못했어요. 임시 작품은 이 기기에 그대로 있어요. 다시 시도하거나 계속 미리보기를 이용해 주세요.") });
@@ -95,6 +97,10 @@ export function RoomApp() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.ready]);
+
+  // 편집 창을 닫거나 다른 작품을 고르면 모아 둔 편집을 바로 저장한다
+  const { flushPersist } = room;
+  useEffect(() => flushPersist(), [selected, flushPersist]);
 
   const toggleMap = () => {
     setShowMap((v) => {
