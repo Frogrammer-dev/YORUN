@@ -2,7 +2,7 @@
 // 지어내지 않는다. 모두 채운 뒤 법률 검토를 거쳐 배포한다.
 
 /** 내용이 바뀌면 올린다. 올리면 기존 사용자도 다시 동의한다. */
-export const POLICY_VERSION = "2026-12-22-language-cookie-draft";
+export const POLICY_VERSION = "2026-12-26-course-elevation-draft";
 
 export const OPERATOR = {
   /** 개인정보처리자: 상호 또는 운영자 이름 */

@@ -3,6 +3,7 @@
 
 import { useEffect, useRef } from "react";
 import type { RouteCandidate } from "@/lib/route/fit";
+import { estimatedMinutes, isSteep } from "@/lib/route/climb";
 import { courseBadge, courseTitle } from "@/lib/route/present";
 import { PathThumb, latlngToXY } from "@/components/Icon";
 import type { ElevationState } from "@/components/route/SelectedCourse";
@@ -71,7 +72,11 @@ export function CourseList({
 
   return (
     <ul className="cands" ref={listRef} onScroll={onScroll}>
-      {candidates.map((c, i) => (
+      {candidates.map((c, i) => {
+        const e = elev[c.id];
+        const ascent = typeof e === "object" ? e.ascent : null;
+        const steep = ascent !== null && isSteep(c, ascent);
+        return (
         <li key={c.id}>
           <button type="button" className={`cand ${c.id === selected ? "cand-on" : ""}`} aria-pressed={c.id === selected} onClick={() => onChoose(c)} onMouseEnter={() => onHover(c.id)} onMouseLeave={() => onHover(null)}>
             <span className="cand-thumb">
@@ -86,15 +91,16 @@ export function CourseList({
               <span className="cand-meta">
                 <span className="num">{(c.lengthMeters / 1000).toFixed(2)}</span>
                 <span className="unit">km</span>
-                <span>{t("· 약 {n}분", { n: Math.round((c.lengthMeters / 1000) * 6.5) })}</span>
+                <span>{t("· 약 {n}분", { n: estimatedMinutes(c.lengthMeters, ascent ?? 0) })}</span>
+                {ascent !== null ? <span className={steep ? "cand-steep" : undefined}>{steep ? t("· 가파름, 오르막 {ascent}m", { ascent }) : t("· 오르막 {ascent}m", { ascent })}</span> : null}
                 {c.repeatRatio > 0.02 ? <span>{t("· 같은 길 반복 {n}%", { n: Math.round(c.repeatRatio * 100) })}</span> : null}
                 {c.moves?.length ? <span>{t("· 이동 {n}km", { n: (c.moveMeters / 1000).toFixed(1) })}</span> : null}
-                {typeof elev[c.id] === "object" ? <span>{t("· 오르막 {ascent}m", { ascent: (elev[c.id] as { ascent: number }).ascent })}</span> : null}
               </span>
             </span>
           </button>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

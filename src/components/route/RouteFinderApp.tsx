@@ -9,7 +9,8 @@ import { boundsSizeMeters, mapAlive, setBasemap, useLeafletMap, type Basemap } f
 import type { FindResult, RouteCandidate } from "@/lib/route/fit";
 import type { FinderRequest, FinderResponse, ImprovedPart, MergeRequest, PartRequest, WarmRequest } from "@/lib/route/finder.worker";
 import { fetchOverpassTiles, splitBBox, type BBox } from "@/lib/route/osm";
-import { fetchElevation, slopeSegments, SLOPE_THRESHOLD, type SlopeKind } from "@/lib/route/elevation";
+import { rankByClimb } from "@/lib/route/climb";
+import { fetchElevation, slopeSegments, SLOPE_THRESHOLD, type ElevationProfile, type SlopeKind } from "@/lib/route/elevation";
 import { recognizeCourses } from "@/lib/art/recognize";
 import { nameRoadDiscoveries } from "@/lib/art/roadReferenceClient";
 import { moveLines, pixelToLatLng } from "@/lib/route/present";
@@ -33,6 +34,8 @@ const ROUTE_COLOR = "#0EA5E9";
 const SLOPE_COLOR: Record<SlopeKind, string> = { up: "#E5484D", flat: ROUTE_COLOR, down: "#16A34A" };
 /** 이보다 오차가 큰 현재 위치(대개 IP 기반 추정)로는 지도를 옮기지 않는다 (m) */
 const MAX_LOCATE_ACCURACY = 3000;
+/** 러닝 코스 순위에 쓸 고도를 기다리는 최대 시간 */
+const ELEVATION_WAIT_MS = 6000;
 
 type Phase =
   | { kind: "idle" }
@@ -57,6 +60,8 @@ export function RouteFinderApp() {
   const [pickingStart, setPickingStart] = useState(false);
   const areaRef = useRef<AreaId>("screen");
   const areaRect = useRef<Leaflet.Rectangle | null>(null);
+  /** 첫 화면에서 내 위치를 쓰지 못한 이유 (기본 지역을 왜 보여 주는지 알린다) */
+  const [noLocation, setNoLocation] = useState<"denied" | "unknown" | null>(null);
   const [elev, setElev] = useState<Record<string, Exclude<ElevationState, undefined>>>({});
   const [basemap, setBasemapState] = useState<Basemap>("simple");
   /** 고른 코스 선을 경사로 칠하기 (기본은 꺼짐: 그림 모양을 먼저 보게) */
@@ -129,6 +134,7 @@ export function RouteFinderApp() {
     upd();
     lm.map.on("moveend zoomend resize", upd);
     lm.map.on("dragstart", () => {
+      setNoLocation(null);
       userTookOver.current = true;
       userMoved.current = true;
     });
@@ -154,7 +160,11 @@ export function RouteFinderApp() {
   }, [lm]);
 
   const locate = useCallback((auto: boolean) => {
-    if (!lm || !navigator.geolocation) return;
+    if (!lm) return;
+    if (!navigator.geolocation) {
+      if (auto) setNoLocation("unknown");
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
       (p) => {
         // 위치 확인은 늦게 끝날 수 있다. 그사이 화면을 떠나 지도가 제거됐으면 아무것도 하지 않는다.
@@ -162,9 +172,11 @@ export function RouteFinderApp() {
         const at: [number, number] = [p.coords.latitude, p.coords.longitude];
         // GPS·Wi-Fi 없이 IP로 추정한 위치는 수십~수백 km 틀릴 수 있다 (PC에서 흔함). 그런 값으로는 지도를 옮기지 않는다.
         if (!(p.coords.accuracy <= MAX_LOCATE_ACCURACY)) {
+          if (auto && !userTookOver.current) setNoLocation("unknown");
           if (!auto) setPhase({ kind: "error", message: tr("현재 위치가 정확하지 않아요 (오차 약 {n}km). 지도를 직접 움직여 찾을 영역을 맞춰 주세요.", { n: Math.round(p.coords.accuracy / 1000) }) });
           return;
         }
+        setNoLocation(null);
         if (!(auto && userTookOver.current)) lm.map.setView(at, 15);
         locMarker.current?.remove();
         locMarker.current = lm.L.layerGroup([
@@ -172,14 +184,18 @@ export function RouteFinderApp() {
           lm.L.circleMarker(at, { radius: 8, color: "#fff", weight: 3, fillColor: "#1A73E8", fillOpacity: 1 }),
         ]).addTo(lm.map);
       },
-      () => {
-        if (!auto) setPhase({ kind: "error", message: tr("현재 위치를 확인하지 못했어요. 지도를 직접 움직여 찾을 영역을 맞춰 주세요.") });
+      (e) => {
+        if (!mapAlive(lm.map)) return;
+        const denied = e.code === e.PERMISSION_DENIED;
+        if (auto && !userTookOver.current) setNoLocation(denied ? "denied" : "unknown");
+        if (!auto) setPhase({ kind: "error", message: denied ? tr("위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용하거나, 위에서 장소를 검색해 주세요.") : tr("현재 위치를 확인하지 못했어요. 지도를 직접 움직여 찾을 영역을 맞춰 주세요.") });
       },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 },
     );
   }, [lm]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 위치 기능이 없는 브라우저인지는 지도가 준비된 뒤 한 번만 확인한다
     if (lm) locate(true);
   }, [lm, locate]);
 
@@ -479,6 +495,15 @@ export function RouteFinderApp() {
           // 원래 영역·주변 비교 후보 모두 실제 경로 좌표에 맞춰 지도를 확대한다.
           if (cands[0]) choose(cands[0]);
         };
+        if (running) {
+          // 오르막까지 보고 줄을 세운 뒤 보여 준다 (보여 준 목록이 나중에 뒤바뀌지 않게). 고도가 늦으면 받은 것만 쓴다
+          setPhase({ kind: "searching", fraction: 0.99, label: t("오르막 확인 중") });
+          const wait = new Promise<null>((ok) => setTimeout(() => ok(null), ELEVATION_WAIT_MS));
+          void Promise.all(templ.map((c) => Promise.race([loadElevation(c), wait]))).then((profiles) => {
+            finish(rankByClimb(templ, (c) => profiles[templ.findIndex((x) => x.id === c.id)]?.ascent ?? null));
+          });
+          return;
+        }
         if (!discover) return finish(templ);
         // Show connected routes immediately; server interpretation can finish in the background.
         finish(templ);
@@ -527,30 +552,30 @@ export function RouteFinderApp() {
   const [trial, setTrial] = useState<{ pct: number; record: TrialRecord | null } | null>(null);
   const trialStop = useRef<(() => void) | null>(null);
 
-  /** 코스 고도는 한 번만 받는다 (고른 코스, 또는 오르막 상한을 켰을 때 모든 후보) */
-  const elevAsked = useRef(new Set<string>());
-  function loadElevation(c: RouteCandidate) {
-    if (elevAsked.current.has(c.id)) return;
-    elevAsked.current.add(c.id);
+  /** 코스 고도는 한 번만 받는다 (그림 코스는 고른 코스만, 러닝 코스는 순위를 매기려고 모든 후보) */
+  const elevAsked = useRef(new Map<string, Promise<ElevationProfile | null>>());
+  function loadElevation(c: RouteCandidate): Promise<ElevationProfile | null> {
+    const asked = elevAsked.current.get(c.id);
+    if (asked) return asked;
     setElev((m) => ({ ...m, [c.id]: "loading" }));
-    fetchElevation(c.latlngs)
-      .then((p) => setElev((m) => ({ ...m, [c.id]: p })))
+    const request = fetchElevation(c.latlngs)
+      .then((p) => {
+        setElev((m) => ({ ...m, [c.id]: p }));
+        return p;
+      })
       .catch(() => {
         // 실패한 코스는 다시 고르면 다시 묻는다
         elevAsked.current.delete(c.id);
         setElev((m) => ({ ...m, [c.id]: "error" }));
+        return null;
       });
+    elevAsked.current.set(c.id, request);
+    return request;
   }
-  useEffect(() => {
-    if (maxAscent === null || phase.kind !== "done") return;
-    for (const c of phase.candidates) if (c.shapeId === "run") loadElevation(c);
-  }, [phase, maxAscent]);
-
   function choose(c: RouteCandidate) {
     setSelected(c.id);
     selectedRef.current = c.id;
-    // 고른 코스의 고도 (코스 좌표를 고도 서버로 보내므로 고른 코스만)
-    loadElevation(c);
+    void loadElevation(c);
     if (lm) {
       const b = lm.L.latLngBounds(c.latlngs);
       fitTarget.current = b;
@@ -725,6 +750,7 @@ export function RouteFinderApp() {
                 if (!lm) return;
                 userTookOver.current = true;
                 userMoved.current = true;
+                setNoLocation(null);
                 lm.map.setView([p.lat, p.lon], 15);
                 if (running) setStart([p.lat, p.lon]);
                 placeMarker.current?.remove();
@@ -787,6 +813,19 @@ export function RouteFinderApp() {
                 <Icon name="warn" size={18} />
                 {t(phase.message)}
               </p>
+            )}
+
+            {noLocation && phase.kind === "idle" && (
+              <div className="banner banner-info no-location" role="status">
+                <Icon name="info" size={18} />
+                <p>
+                  {noLocation === "denied" ? t("위치 권한이 꺼져 있어 부산 광안리를 보여 드려요.") : t("현재 위치를 찾지 못해 부산 광안리를 보여 드려요.")}{" "}
+                  {t("달릴 곳을 검색하거나 지도를 옮겨 주세요.")}
+                </p>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => document.querySelector<HTMLInputElement>(".place-search input")?.focus()}>
+                  {t("장소 검색")}
+                </button>
+              </div>
             )}
 
             {trial && (
