@@ -428,6 +428,8 @@ test.describe("달리기", () => {
     await page.waitForURL("**/run");
     await page.getByRole("button", { name: /시작/ }).click();
     await expect(page.getByRole("button", { name: /일시정지/ })).toBeVisible();
+    // 기록이 멈춘다는 확인 창에서 나가기를 고른다
+    page.once("dialog", (d) => d.accept());
     await page.goBack();
     await page.waitForURL("**/running");
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("runcanvas.activeRun") ?? "null"));

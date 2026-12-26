@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { ImportPanel } from "./ImportPanel";
 import { buildDemoArtwork, demoMapLines } from "@/lib/art/artwork";
 import { RoadMapStore } from "@/lib/art/roadMap";
-import { setPendingArtwork } from "@/lib/client/pending";
+import { addPendingArtwork } from "@/lib/client/pending";
 import type { ArtworkView } from "@/lib/contracts/types";
 import { useT } from "@/lib/i18n/I18n";
 
@@ -12,7 +12,7 @@ export function LandingStart() {
   const t = useT();
   const router = useRouter();
   const go = (v: ArtworkView) => {
-    setPendingArtwork(v);
+    addPendingArtwork(v);
     router.push("/room");
   };
   return (

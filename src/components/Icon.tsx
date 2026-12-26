@@ -71,6 +71,7 @@ const PATHS = {
   ),
   download: <path d="M12 4v11m-5-5 5 5 5-5M4.5 19.5h15" />,
   turnRight: <path d="M7 20v-7a4 4 0 0 1 4-4h8m-4-4 4 4-4 4" />,
+  arrowUp: <path d="M12 20V4m-6 6 6-6 6 6" />,
   turnLeft: <path d="M17 20v-7a4 4 0 0 0-4-4H5m4-4L5 9l4 4" />,
   uturn: <path d="M8 20V9a4.5 4.5 0 0 1 9 0v6m-4-3.5 4 4 4-4" />,
   straight: <path d="M12 20V5m-5 5 5-5 5 5" />,

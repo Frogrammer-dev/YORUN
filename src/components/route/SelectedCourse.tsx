@@ -29,7 +29,7 @@ export function CourseActions({ onRun, onExport, onTrial }: { onRun: () => void;
   );
 }
 
-export function SelectedCourse({ c, elev, onRun, onExport, onTrial }: { c: RouteCandidate; elev: ElevationState; onRun: () => void; onExport: () => void; onTrial: () => void }) {
+export function SelectedCourse({ c, elev, actions }: { c: RouteCandidate; elev: ElevationState; actions: React.ReactNode }) {
   const t = useT();
   return (
     <>
@@ -72,7 +72,7 @@ export function SelectedCourse({ c, elev, onRun, onExport, onTrial }: { c: Route
       </div>
       {/* 해석 그림은 실제 길 정보 뒤에 둔다 (이름·참고 그림·꾸밈선의 비중을 높이지 않는다) */}
       <ShapeExplanation key={c.id} c={c} />
-      <CourseActions onRun={onRun} onExport={onExport} onTrial={onTrial} />
+      {actions}
     </>
   );
 }

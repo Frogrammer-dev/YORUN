@@ -83,6 +83,8 @@ export function RouteFinderApp() {
   const selectedRef = useRef<string | null>(null);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
   const [hover, setHover] = useState<string | null>(null);
+  /** 결과를 찾은 곳이 지금 보이는 지도 밖인지 (다른 지역으로 옮겼을 때) */
+  const [away, setAway] = useState(false);
   const [areaInfo, setAreaInfo] = useState<{ w: number; h: number } | null>(null);
   const workerRef = useRef<Worker | null>(null);
   const helpersRef = useRef<Worker[]>([]);
@@ -116,6 +118,7 @@ export function RouteFinderApp() {
       drawAreaRect();
       // 탐색한 영역 표시는 지도를 옮겨 화면과 달라졌을 때만 보인다 (같으면 화면 가장자리에 붙어 오류처럼 보임)
       const s = searchedBox.current;
+      setAway(!!s && !lm.L.latLngBounds([s.bbox.south, s.bbox.west], [s.bbox.north, s.bbox.east]).intersects(b));
       if (s?.rect) {
         const sb = lm.L.latLngBounds([s.bbox.south, s.bbox.west], [s.bbox.north, s.bbox.east]);
         // 사용자가 지도를 직접 옮겨 탐색 영역 밖이 보일 때만 그린다 (앱의 코스 확대 이동·안쪽 확대 때는 숨김)
@@ -648,6 +651,24 @@ export function RouteFinderApp() {
     sheetScroll.current?.scrollTo(0, 0);
   }, [view]);
 
+  /** 결과 아래 버튼. 다른 지역을 보고 있으면 이전 지역 코스로 달리기를 시작하지 않게, 다시 찾기를 먼저 권한다 */
+  const actions = (c: RouteCandidate, dataTimestamp: string | null) =>
+    away ? (
+      <div className="sheet-cta sheet-cta-away">
+        <button type="button" className="btn btn-secondary btn-lg" onClick={() => {
+          userMoved.current = false;
+          if (lm) fitTo(lm.L.latLngBounds(c.latlngs));
+        }}>
+          {t("코스 위치로")}
+        </button>
+        <button type="button" className="btn btn-primary btn-lg" onClick={() => void search()}>
+          {t("이 지역에서 다시 찾기")}
+        </button>
+      </div>
+    ) : (
+      <CourseActions onRun={() => runThis(c, dataTimestamp)} onExport={() => exportGpx(c)} onTrial={() => startTrial(c)} />
+    );
+
   function goSettings() {
     setSheetView("settings");
     setSheetFull(true);
@@ -806,6 +827,12 @@ export function RouteFinderApp() {
                     {t("조건 바꾸기")}
                   </button>
                 </div>
+                {away && (
+                  <p className="banner banner-info" role="status" style={{ margin: "0 0 12px" }}>
+                    <Icon name="info" size={18} />
+                    {t("지금 보이는 지도와 다른 지역에서 찾은 코스예요.")}
+                  </p>
+                )}
                 {visible.length === 0 && phase.candidates.length > 0 && (
                   <p className="empty">
                     {phase.candidates[0].shapeId === "run"
@@ -852,7 +879,7 @@ export function RouteFinderApp() {
                   {phase.referenceError && (" " + t("참고 그림 생성을 사용할 수 없어 기존 모양 인식으로 살펴봤어요."))}
                   {phase.discover && !phase.naming && !phase.doodleError && phase.interpretationMode === "clip" && (" " + t("'처럼 보이는 코스'는 CLIP이 해석한 실험 추천이에요. 위치를 제외한 외곽선만 앱 서버에서 처리해요."))}
                 </p>
-                {sel && <CourseActions onRun={() => runThis(sel, phase.dataTimestamp)} onExport={() => exportGpx(sel)} onTrial={() => startTrial(sel)} />}
+                {sel && actions(sel, phase.dataTimestamp)}
               </section>
             )}
 
@@ -869,7 +896,7 @@ export function RouteFinderApp() {
                   <Icon name="back" size={18} />
                   {t("찾은 코스 {count}개", { count: visible.length })}
                 </button>
-                <SelectedCourse c={sel} elev={elev[sel.id]} onRun={() => runThis(sel, phase.dataTimestamp)} onExport={() => exportGpx(sel)} onTrial={() => startTrial(sel)} />
+                <SelectedCourse c={sel} elev={elev[sel.id]} actions={actions(sel, phase.dataTimestamp)} />
               </section>
             )}
 

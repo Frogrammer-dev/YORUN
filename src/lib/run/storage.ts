@@ -65,7 +65,7 @@ export interface ActiveRun {
   rewards?: RewardState;
   savedAt: number;
   /** 종료했지만 아직 작품방에 걸거나 버리지 않은 달리기. 앱이 꺼져도 결과 화면을 되살린다. */
-  finished?: { points: number; collected: number; shapeName: string | null };
+  finished?: { points: number; collected: number; shapeName: string | null; /** 코스를 지나간 비율(%). 코스 없이 달렸으면 null */ progress?: number | null };
 }
 export const saveActiveRun = (r: ActiveRun | null) => write(RUN_KEY, r);
 export const loadActiveRun = () => read<ActiveRun>(RUN_KEY);

@@ -10,7 +10,7 @@ import { buildArtwork } from "@/lib/art/artwork";
 import { attachRoadMap } from "@/lib/art/roadMap";
 import { describeImportError } from "@/lib/gpx/errors";
 import type { GpxTrack } from "@/lib/gpx/parser";
-import { setPendingArtwork } from "@/lib/client/pending";
+import { addPendingArtwork } from "@/lib/client/pending";
 import { downloadBlob } from "@/lib/render/png";
 import { Icon, PathThumb, latlngToXY, type IconName } from "@/components/Icon";
 import { feedShape } from "@/lib/art/feedShape";
@@ -19,6 +19,7 @@ import { capPhrase, offRoutePhrase, kmPhrase, pointsPhrase } from "@/lib/run/spo
 import { selectVoice, selectedVoice, stopVoice, type RunVoice, loadVoicePref, primeVoice, saveVoicePref, speak, voiceSupported } from "@/lib/run/voice";
 import { DAILY_POINT_CAP, POINTS_PER_CHECKPOINT, SHOW_POINTS, cappedPoints, collectedCount, emptyRewards, isMissed, placeCheckpoints, stepRewards, type RewardState } from "@/lib/run/rewards";
 import {
+  ON_COURSE_M,
   RouteTracker,
   TURN_LABEL,
   turnPhrase,
@@ -41,7 +42,6 @@ import { localeTag, tr } from "@/lib/i18n/client";
 
 type Status = "ready" | "running" | "paused" | "finished";
 
-const OFF_ROUTE_M = 40;
 
 export function RunApp() {
   const tl = useT();
@@ -84,6 +84,8 @@ export function RunApp() {
   const [endArmed, setEndArmed] = useState(false);
   // 앱이 꺼졌다 켜져 되살린 결과 화면의 그림 이름 (그사이 다른 코스를 골랐을 수 있다)
   const [finishedShape, setFinishedShape] = useState<string | null | undefined>(undefined);
+  /** 끝낸 달리기가 코스를 지나간 비율 (코스 없이 달렸으면 null) */
+  const [finishedProgress, setFinishedProgress] = useState<number | null>(null);
   const [voiceOn, setVoiceOn] = useState(loadVoicePref);
   const [runVoice, setRunVoice] = useState<RunVoice>(selectedVoice);
   const voiceRef = useRef(voiceOn);
@@ -113,6 +115,7 @@ export function RunApp() {
       if (active.rewards) setRew(active.rewards);
       setAward({ points: active.finished.points, collected: active.finished.collected });
       setFinishedShape(active.finished.shapeName);
+      setFinishedProgress(active.finished.progress ?? null);
       setStatus("finished");
     } else if (active && active.record.segments.length && (active.routeId === (r?.id ?? null))) {
       if (nativeRecorder() && active.record.resumedAt !== null) {
@@ -273,12 +276,42 @@ export function RunApp() {
     setGuide(g);
     if (status === "running") {
       setOffStreak((s) => {
-        const n = g.offRouteMeters > OFF_ROUTE_M ? s + 1 : 0;
+        const n = g.offRouteMeters > ON_COURSE_M ? s + 1 : 0;
         if (n === 3) navigator.vibrate?.([200, 100, 200]);
         return n;
       });
     }
   }, [pos, tracker, status]);
+
+  // 코스 진행률: 기록이 늘 때마다 새로 지나간 구간만 더한다 (이어 달리면 처음부터 다시 센다)
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 추적기는 상태를 가지므로 렌더 중 계산할 수 없다
+    if (tracker && status !== "ready") setProgress(tracker.coverage(record.segments));
+  }, [tracker, record, status]);
+
+  // 달리는 중 뒤로 가기: 기록이 멈춘다는 것을 먼저 확인한다 (앱은 화면을 떠나도 계속 기록한다)
+  const guarded = useRef(false);
+  const running = useRef(false);
+  useEffect(() => {
+    running.current = status === "running" && !nativeRecorder();
+    if (!running.current || guarded.current) return;
+    window.history.pushState(null, "", window.location.href);
+    guarded.current = true;
+  }, [status]);
+  useEffect(() => {
+    const onBack = () => {
+      if (!guarded.current) return;
+      if (running.current && !confirm(tr("지금 나가면 달리기 기록이 멈춰요. 나갈까요?"))) {
+        window.history.pushState(null, "", window.location.href);
+        return;
+      }
+      guarded.current = false;
+      window.history.back();
+    };
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
 
   // 지도 표시 갱신
   useEffect(() => {
@@ -368,6 +401,7 @@ export function RunApp() {
     }
     primeVoice();
     if (status === "ready") {
+      setProgress(0);
       setTrackerKey((k) => k + 1);
       setGuide(null);
       const saved = resumeOffer ? resumeRewards.current : null;
@@ -406,15 +440,29 @@ export function RunApp() {
     setAward({ points, collected });
     if (r.startedAt !== null && r.distanceMeters > 0) saveRunLog({ id: r.startedAt, finishedAt: Date.now(), meters: r.distanceMeters, activeMs: r.activeMs, onCourse: !!route, shape: feedShape(r.segments) });
     setTodayPoints(wallet.dayPoints);
+    const done = tracker ? tracker.coverage(r.segments) : null;
+    setFinishedProgress(done);
+    setMessage(null);
     // 작품방에 걸거나 버릴 때까지 기기에 남긴다 (결과 화면에서 앱이 꺼져도 기록을 잃지 않게)
-    saveActiveRun({ routeId: route?.id ?? null, record: r, rewards: rewardsRef.current, savedAt: Date.now(), finished: { points, collected, shapeName: route?.shapeName ?? null } });
+    saveActiveRun({ routeId: route?.id ?? null, record: r, rewards: rewardsRef.current, savedAt: Date.now(), finished: { points, collected, shapeName: route?.shapeName ?? null, progress: done } });
     setFinishedShape(undefined);
     setStatus("finished");
   }
+  /** 기록 버리기: 그림과 함께 통계에서도 뺀다 */
   function discard() {
-    // 결과를 버리면 통계에서도 뺀다
-    if (recordRef.current.startedAt !== null) removeRunLog(recordRef.current.startedAt);
+    if (!confirm(tl("이 달리기의 그림과 거리·시간 기록을 모두 지울까요? 되돌릴 수 없어요."))) return;
+    const id = (resumeOffer ?? recordRef.current).startedAt;
+    if (id !== null) removeRunLog(id);
+    reset();
+  }
+  /** 새로 달리기: 거리·시간 기록은 남기고, 걸지 않은 그림이 사라지는 것만 확인한다 */
+  function runAgain() {
+    if (!tooShort && !confirm(tl("아직 작품방에 걸지 않은 그림은 사라져요. 거리와 시간 기록은 남아요. 새로 달릴까요?"))) return;
+    reset();
+  }
+  function reset() {
     saveActiveRun(null);
+    setMessage(null);
     setRec(emptyRecord());
     setRew(emptyRewards(checkpoints.length));
     resumeRewards.current = null;
@@ -422,6 +470,7 @@ export function RunApp() {
     setResumeOffer(null);
     setGuide(null);
     setFinishedShape(undefined);
+    setFinishedProgress(null);
     setStatus("ready");
   }
 
@@ -437,6 +486,10 @@ export function RunApp() {
   }
 
   function toArtworkRoom() {
+    if (!navigator.onLine) {
+      setMessage(tl("인터넷 연결이 끊겨 작품방을 열 수 없어요. 기록은 이 기기에 남아 있으니 연결된 뒤 다시 눌러 주세요."));
+      return;
+    }
     const segs = record.segments.filter((s) => s.length > 0);
     const track: GpxTrack = { index: 0, name: null, segments: segs.map((s) => s.map((p) => ({ lat: p.lat, lon: p.lon }))), pointCount: segs.reduce((a, s) => a + s.length, 0) };
     try {
@@ -445,9 +498,10 @@ export function RunApp() {
       const { view } = buildArtwork(track, { title: shapeName ? tl("{shapeName} 러닝", { shapeName: tl(shapeName) }) : tl("나의 러닝 그림"), recordedDate: date });
       // 작품 아래 흐린 도로망: 뒤에서 받아 이 기기에만 보관한다. 못 받으면 지도 없이 그대로.
       attachRoadMap(view.id, track.segments);
-      setPendingArtwork(view);
+      const kept = addPendingArtwork(view);
       if (record.startedAt !== null) linkRunArtwork(record.startedAt, view.id);
-      saveActiveRun(null);
+      // 작품을 기기에 남기지 못했으면 원본 기록을 지우지 않는다
+      if (kept) saveActiveRun(null);
       router.push("/room");
     } catch (e) {
       setMessage(describeImportError(e).title);
@@ -461,8 +515,10 @@ export function RunApp() {
 
   const elapsed = elapsedMs(record, now);
   const startDist = pos && tracker ? tracker.distanceToStart(pos.lat, pos.lon) : null;
-  const offRoute = status === "running" && offStreak >= 3;
-  const pct = guide && tracker ? Math.min(100, Math.round((guide.progressMeters / tracker.total) * 100)) : 0;
+  // 아직 코스에 오르지 않았으면 회전·이탈 안내 대신 출발점을 알려 준다 (코스 중간에 올라서도 끝난다)
+  const approach = status === "running" && !!guide && progress === 0 && startDist !== null && startDist > ON_COURSE_M && guide.offRouteMeters > ON_COURSE_M;
+  const offRoute = status === "running" && !approach && offStreak >= 3;
+  const pct = status === "finished" ? (finishedProgress ?? 0) : progress;
   const active = status === "running" || status === "paused";
   const tooShort = record.segments.every((s) => s.length < 2);
 
@@ -519,7 +575,7 @@ export function RunApp() {
   }, [status, announce]);
 
   useEffect(() => {
-    if (status !== "running" || !guide?.nextTurn || offRoute) return;
+    if (status !== "running" || !guide?.nextTurn || offRoute || approach) return;
     const t = guide.nextTurn;
     const key = `${t.dir}@${Math.round(t.atMeters)}`; // 코스 위 회전 지점의 절대 위치: GPS 흔들림에 바뀌지 않는다
     const stage = t.inMeters <= 20 ? 2 : t.inMeters <= 105 ? 1 : 0;
@@ -531,7 +587,11 @@ export function RunApp() {
       announce(setSayAlert, stage === 2 ? tr("잠시 후 {direction}.", { direction }) : tr("약 {distance}미터 후 {direction}.", { distance, direction }), nativeRecorder() ? undefined : "urgent");
       lastTurn.current = { key, stage };
     }
-  }, [guide, status, offRoute, announce]);
+  }, [guide, status, offRoute, approach, announce]);
+
+  useEffect(() => {
+    if (approach) announce(setSayPolite, tr("먼저 출발점으로 가 주세요"), "polite");
+  }, [approach, announce]);
 
   useEffect(() => {
     if (offRoute && !wasOff.current) announce(setSayAlert, tr("코스에서 {n}미터 벗어났어요. 코스 쪽으로 돌아가 주세요.", { n: Math.round(guide?.offRouteMeters ?? 0) }), "urgent", offRoutePhrase());
@@ -561,11 +621,21 @@ export function RunApp() {
         <span className="turn-text"><span>{tl("위치 권한이 없어 기록할 수 없어요. 브라우저 설정에서 이 사이트의 위치 권한을 허용해 주세요.")}</span></span>
       </div>
     );
-  } else if (message) {
+  } else if (message && status !== "finished") {
     topCard = (
       <div className="turn-card alert-error" role="alert">
         <span className="turn-icon"><Icon name="warn" size={34} /></span>
         <span className="turn-text"><span>{message}</span></span>
+      </div>
+    );
+  } else if (approach) {
+    topCard = (
+      <div className="turn-card to-start">
+        <span className="turn-icon"><span style={{ display: "grid", transform: `rotate(${Math.round(tracker!.bearingToStart(pos!.lat, pos!.lon))}deg)` }}><Icon name="arrowUp" size={36} strokeWidth={2.4} /></span></span>
+        <span className="turn-text">
+          <span>{tl("출발점까지 {n}", { n: startDist! < 1000 ? `${Math.round(startDist!)}m` : `${(startDist! / 1000).toFixed(1)}km` })}</span>
+          <small>{tl("화살표는 지도에서 출발점이 있는 방향이에요")}</small>
+        </span>
       </div>
     );
   } else if (offRoute) {
@@ -812,7 +882,7 @@ export function RunApp() {
               <p className="done-date">{formatDate(record.startedAt)}</p>
               <div className="done-title">
                 <h2>{tl("달리기 완료")}</h2>
-                {route && pct >= 90 && <span className="badge volt">{tl("그림 완성")}</span>}
+                {pct >= 90 && <span className="badge volt">{tl("그림 완성")}</span>}
               </div>
             </div>
             <div className="done-art" role="img" aria-label={tooShort ? tl("기록된 선이 없어요") : tl("달린 선 미리보기")}>
@@ -834,14 +904,14 @@ export function RunApp() {
                 <span className="hud-label">{tl("평균 페이스")}</span>
                 <strong>{formatPace(record.activeMs, record.distanceMeters)}</strong>
               </div>
-              {route && (
+              {finishedProgress !== null && (
                 <div className="hud-stat">
                   <span className="hud-label">{tl("코스 진행")}</span>
                   <strong>{pct}%</strong>
                 </div>
               )}
             </div>
-            {route && (
+            {finishedProgress !== null && (
               <div className="hud-progress">
                 <i style={{ width: `${pct}%` }} />
               </div>
@@ -858,6 +928,12 @@ export function RunApp() {
               </div>
             )}
             <div className="done-actions">
+              {message && (
+                <p className="done-reason" role="alert">
+                  <Icon name="warn" size={16} />
+                  {message}
+                </p>
+              )}
               {tooShort && (
                 <p className="done-reason">
                   <Icon name="info" size={16} />
@@ -869,7 +945,7 @@ export function RunApp() {
                   <Icon name="download" size={18} />
                   {tl("GPX로 저장")}
                 </button>
-                <button type="button" className="btn btn-dark2" onClick={discard}>
+                <button type="button" className="btn btn-dark2" onClick={runAgain}>
                   {tl("새로 달리기")}
                 </button>
               </div>
@@ -877,6 +953,9 @@ export function RunApp() {
                 <Link className="btn btn-secondary wide" href={`/community?run=${record.startedAt}`}>{tl("커뮤니티에 기록 공유하기")}</Link>
               )}
               <p className="done-note">{tl("작품은 실제로 달린 GPS 선 그대로 만들어요. 계획 코스로 빈 곳을 메우지 않아요.")}</p>
+              <button type="button" className="btn btn-link done-discard" onClick={discard}>
+                {tl("기록 버리기")}
+              </button>
             </div>
             <div className="done-cta">
               <button type="button" className="btn btn-primary btn-lg wide" onClick={toArtworkRoom} disabled={tooShort}>
